@@ -20,6 +20,10 @@ interface CredencialInstitucional {
 interface RespuestaConsultaVigente {
   credencial: CredencialInstitucional | null;
 }
+interface RespuestaReposicion {
+  message: string;
+  credencial: CredencialInstitucional;
+}
 interface RespuestaEmision {
   message: string;
   credencial: CredencialInstitucional;
@@ -191,6 +195,95 @@ interface RespuestaEmision {
           Ya existe una credencial vigente. No puede emitirse otra.
         </p>
       </section>
+      <section
+        *ngIf="credencialVigente as vigente"
+        class="space-y-3 rounded-xl border bg-white p-5"
+        aria-label="Administracion de credencial institucional"
+      >
+        <h2 class="text-lg font-semibold">
+          Administrar credencial vigente
+        </h2>
+
+        <p>Folio: <strong>{{ vigente.folio }}</strong></p>
+
+        <p class="text-sm">
+          La reposicion invalida la credencial anterior y emite una
+          nueva. La revocacion invalida la credencial sin reemplazarla.
+        </p>
+
+        <div *ngIf="!accionCredencialPendiente" class="flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="rounded-lg border px-4 py-2"
+            [disabled]="operandoCredencial || emitiendo || consultandoVigente"
+            (click)="solicitarAccionCredencial('reponer')"
+          >
+            Reponer credencial
+          </button>
+
+          <button
+            type="button"
+            class="rounded-lg border px-4 py-2"
+            [disabled]="operandoCredencial || emitiendo || consultandoVigente"
+            (click)="solicitarAccionCredencial('revocar')"
+          >
+            Revocar credencial
+          </button>
+        </div>
+
+        <div
+          *ngIf="accionCredencialPendiente as accion"
+          class="space-y-3 rounded-lg border p-4"
+        >
+          <p class="font-semibold">
+            Confirmar {{ accion === "reponer" ? "reposicion" : "revocacion" }}
+          </p>
+
+          <p class="text-sm">
+            La operacion afectara la vigencia institucional y
+            quedara registrada en el historial.
+          </p>
+
+          <label class="block font-medium" for="motivoAccionCredencial">
+            Motivo obligatorio
+          </label>
+
+          <textarea
+            id="motivoAccionCredencial"
+            #campoMotivo
+            rows="3"
+            maxlength="1000"
+            class="w-full rounded-lg border p-3"
+            [value]="motivoAccionCredencial"
+            [disabled]="operandoCredencial"
+            (input)="motivoAccionCredencial = campoMotivo.value"
+          ></textarea>
+
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="rounded-lg border px-4 py-2"
+              [disabled]="operandoCredencial ||
+                !motivoAccionCredencial.trim() ||
+                !consultaVigenteVerificada"
+              (click)="ejecutarAccionCredencial()"
+            >
+              {{ operandoCredencial ? "Procesando..." :
+                accion === "reponer" ?
+                "Confirmar reposicion" : "Confirmar revocacion" }}
+            </button>
+
+            <button
+              type="button"
+              class="rounded-lg border px-4 py-2"
+              [disabled]="operandoCredencial"
+              (click)="cancelarAccionCredencial()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </section>
       <form
         class="space-y-4 rounded-xl border bg-white p-5"
         (submit)="emitir($event)"
@@ -295,6 +388,9 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   aviso = "";
   credencialEmitida: CredencialInstitucional | null = null;
   credencialVigente: CredencialInstitucional | null = null;
+  accionCredencialPendiente: "reponer" | "revocar" | null = null;
+  motivoAccionCredencial = "";
+  operandoCredencial = false;
   consultandoVigente = false;
   consultaVigenteVerificada = false;
 
@@ -311,6 +407,12 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   }
 
   seleccionar(person: PersonListItem): void {
+    if (this.operandoCredencial) {
+      return;
+    }
+
+    this.accionCredencialPendiente = null;
+    this.motivoAccionCredencial = "";
     if (this.emitiendo) {
       return;
     }
@@ -363,6 +465,12 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   }
 
   async cargarPersonas(page: number): Promise<void> {
+    if (this.operandoCredencial) {
+      return;
+    }
+
+    this.accionCredencialPendiente = null;
+    this.motivoAccionCredencial = "";
     if (this.cargandoPersonas || this.emitiendo || page < 1) {
       return;
     }
@@ -388,6 +496,117 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
     }
   }
 
+  solicitarAccionCredencial(
+    accion: "reponer" | "revocar",
+  ): void {
+    if (
+      this.operandoCredencial ||
+      this.emitiendo ||
+      this.consultandoVigente ||
+      !this.consultaVigenteVerificada ||
+      !this.titular ||
+      !this.credencialVigente
+    ) {
+      return;
+    }
+
+    this.accionCredencialPendiente = accion;
+    this.motivoAccionCredencial = "";
+    this.error = "";
+    this.aviso = "";
+  }
+
+  cancelarAccionCredencial(): void {
+    if (this.operandoCredencial) {
+      return;
+    }
+
+    this.accionCredencialPendiente = null;
+    this.motivoAccionCredencial = "";
+  }
+
+  async ejecutarAccionCredencial(): Promise<void> {
+    const accion = this.accionCredencialPendiente;
+    const credencial = this.credencialVigente;
+    const idPersona = this.titular?.id_persona;
+    const motivo = this.motivoAccionCredencial.trim();
+
+    if (
+      !accion ||
+      !credencial ||
+      !idPersona ||
+      this.operandoCredencial ||
+      this.emitiendo ||
+      this.consultandoVigente ||
+      !this.consultaVigenteVerificada ||
+      !motivo ||
+      motivo.length > 1000
+    ) {
+      return;
+    }
+
+    this.operandoCredencial = true;
+    this.error = "";
+    this.aviso = "";
+
+    const url =
+      `/api/credenciales/${encodeURIComponent(credencial.id_credencial)}/${accion}`;
+
+    try {
+      if (accion === "reponer") {
+        const respuesta = await firstValueFrom(
+          this.http.post<RespuestaReposicion>(url, { motivo }),
+        );
+
+        if (
+          !respuesta?.credencial ||
+          respuesta.credencial.id_persona !== idPersona
+        ) {
+          throw new Error("Respuesta institucional incompleta.");
+        }
+
+        this.credencialVigente = respuesta.credencial;
+        this.credencialEmitida = null;
+        this.consultaVigenteVerificada = true;
+        this.aviso = respuesta.message || "Credencial repuesta.";
+      } else {
+        const respuesta = await firstValueFrom(
+          this.http.post<{ message: string }>(url, { motivo }),
+        );
+
+        this.credencialVigente = null;
+        this.credencialEmitida = null;
+        this.consultaVigenteVerificada = false;
+
+        await this.consultarCredencialVigente(idPersona);
+
+        if (!this.consultaVigenteVerificada) {
+          throw new Error(
+            "La revocacion fue aceptada, pero no se pudo verificar el estado actual.",
+          );
+        }
+
+        this.aviso = respuesta?.message || "Credencial revocada.";
+      }
+
+      this.accionCredencialPendiente = null;
+      this.motivoAccionCredencial = "";
+    } catch (error: unknown) {
+      this.error = this.mensajeError(
+        error,
+        accion === "reponer" ? "reponer la credencial" : "revocar la credencial",
+      );
+
+      // Ante un resultado incierto, impedir nuevas operaciones
+      // hasta volver a seleccionar y consultar la Persona.
+      this.credencialVigente = null;
+      this.consultaVigenteVerificada = false;
+      this.accionCredencialPendiente = null;
+      this.motivoAccionCredencial = "";
+    } finally {
+      this.operandoCredencial = false;
+    }
+  }
   async emitir(event: Event): Promise<void> {
     event.preventDefault();
 
