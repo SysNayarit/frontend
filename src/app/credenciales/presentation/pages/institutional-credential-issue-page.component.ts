@@ -17,6 +17,9 @@ interface CredencialInstitucional {
   vigente_hasta: string | null;
 }
 
+interface RespuestaConsultaVigente {
+  credencial: CredencialInstitucional | null;
+}
 interface RespuestaEmision {
   message: string;
   credencial: CredencialInstitucional;
@@ -134,6 +137,60 @@ interface RespuestaEmision {
         </div>
       </div>
 
+      <section
+        *ngIf="titular"
+        class="space-y-3 rounded-xl border bg-white p-5"
+        aria-label="Consulta de credencial vigente"
+      >
+        <h2 class="text-lg font-semibold">
+          Credencial vigente del titular
+        </h2>
+
+        <p *ngIf="consultandoVigente" role="status">
+          Consultando estado institucional...
+        </p>
+
+        <p
+          *ngIf="!consultandoVigente && !consultaVigenteVerificada"
+          class="text-amber-800"
+        >
+          La emision permanece bloqueada hasta verificar la
+          credencial vigente.
+        </p>
+
+        <p
+          *ngIf="consultaVigenteVerificada && !credencialVigente"
+          role="status"
+        >
+          La Persona no tiene una credencial vigente registrada.
+        </p>
+
+        <dl
+          *ngIf="credencialVigente as vigente"
+          class="grid gap-3 text-sm sm:grid-cols-2"
+        >
+          <div>
+            <dt class="font-semibold">Folio</dt>
+            <dd>{{ vigente.folio }}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold">Categoria</dt>
+            <dd>{{ vigente.categoria }}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold">Estado</dt>
+            <dd>{{ vigente.estado }}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold">Inicio de vigencia</dt>
+            <dd>{{ vigente.vigente_desde || "No especificado" }}</dd>
+          </div>
+        </dl>
+
+        <p *ngIf="credencialVigente" class="text-amber-800">
+          Ya existe una credencial vigente. No puede emitirse otra.
+        </p>
+      </section>
       <form
         class="space-y-4 rounded-xl border bg-white p-5"
         (submit)="emitir($event)"
@@ -171,7 +228,9 @@ interface RespuestaEmision {
         <button
           type="submit"
           class="rounded bg-[#611232] px-5 py-3 font-semibold text-white disabled:opacity-50"
-          [disabled]="!titular || emitiendo || cargandoPersonas"
+          [disabled]="!titular || emitiendo || cargandoPersonas ||
+            consultandoVigente || !consultaVigenteVerificada ||
+            !!credencialVigente"
         >
           {{ emitiendo ? "Emitiendo..." : "Emitir credencial" }}
         </button>
@@ -235,6 +294,9 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   error = "";
   aviso = "";
   credencialEmitida: CredencialInstitucional | null = null;
+  credencialVigente: CredencialInstitucional | null = null;
+  consultandoVigente = false;
+  consultaVigenteVerificada = false;
 
   ngOnInit(): void {
     void this.cargarPersonas(1);
@@ -255,8 +317,49 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
 
     this.titular = person;
     this.credencialEmitida = null;
+    this.credencialVigente = null;
+    this.consultaVigenteVerificada = false;
     this.aviso = "";
     this.error = "";
+    void this.consultarCredencialVigente(person.id_persona);
+  }
+
+  async consultarCredencialVigente(personId: string): Promise<void> {
+    this.consultandoVigente = true;
+    this.consultaVigenteVerificada = false;
+    this.credencialVigente = null;
+
+    try {
+      const response = await firstValueFrom(
+        this.http.get<RespuestaConsultaVigente>(
+          `/api/credenciales/institucionales/personas/${encodeURIComponent(personId)}/vigente`,
+        ),
+      );
+
+      if (this.titular?.id_persona !== personId) {
+        return;
+      }
+
+      if (!response || !("credencial" in response)) {
+        throw new Error("Respuesta de consulta incompleta.");
+      }
+
+      this.credencialVigente = response.credencial;
+      this.consultaVigenteVerificada = true;
+    } catch (error: unknown) {
+      if (this.titular?.id_persona === personId) {
+        this.credencialVigente = null;
+        this.consultaVigenteVerificada = false;
+        this.error = this.mensajeError(
+          error,
+          "consultar la credencial vigente",
+        );
+      }
+    } finally {
+      if (this.titular?.id_persona === personId) {
+        this.consultandoVigente = false;
+      }
+    }
   }
 
   async cargarPersonas(page: number): Promise<void> {
@@ -274,6 +377,9 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
       this.totalPaginas = Math.max(1, response.meta.last_page);
       this.titular = null;
       this.credencialEmitida = null;
+      this.credencialVigente = null;
+      this.consultaVigenteVerificada = false;
+      this.consultandoVigente = false;
       this.aviso = "";
     } catch (error: unknown) {
       this.error = this.mensajeError(error, "consultar Personas");
@@ -285,7 +391,13 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   async emitir(event: Event): Promise<void> {
     event.preventDefault();
 
-    if (!this.titular || this.emitiendo) {
+    if (
+      !this.titular ||
+      this.emitiendo ||
+      this.consultandoVigente ||
+      !this.consultaVigenteVerificada ||
+      this.credencialVigente !== null
+    ) {
       return;
     }
 
@@ -320,6 +432,8 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
       }
 
       this.credencialEmitida = response.credencial;
+      this.credencialVigente = response.credencial;
+      this.consultaVigenteVerificada = true;
       this.aviso = response.message || "Credencial emitida.";
     } catch (error: unknown) {
       this.error = this.mensajeError(error, "emitir la credencial");
