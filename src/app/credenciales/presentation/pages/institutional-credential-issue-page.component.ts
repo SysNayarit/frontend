@@ -2,6 +2,7 @@ import { CommonModule } from "@angular/common";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Component, OnInit, inject } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import * as QRCode from "qrcode";
 
 import { PersonListItem } from "../../../personas/person.models";
 import { PersonService } from "../../../personas/person.service";
@@ -284,6 +285,66 @@ interface RespuestaEmision {
           </div>
         </div>
       </section>
+      <section
+        *ngIf="credencialVigente as vigente"
+        class="space-y-4 rounded-xl border bg-white p-5"
+        aria-label="Codigo QR de credencial institucional"
+      >
+        <h2 class="text-lg font-semibold">
+          QR de la credencial vigente
+        </h2>
+
+        <p class="text-sm">
+          El QR utiliza el identificador opaco registrado en SIGA.
+          No contiene nombre, expediente ni datos personales.
+        </p>
+
+        <p>
+          Folio: <strong>{{ vigente.folio }}</strong>
+        </p>
+
+        <button
+          type="button"
+          class="rounded-lg border px-4 py-2 disabled:opacity-50"
+          [disabled]="generandoQrInstitucional ||
+            operandoCredencial || emitiendo ||
+            consultandoVigente || !consultaVigenteVerificada"
+          (click)="generarQrInstitucional()"
+        >
+          {{ generandoQrInstitucional
+            ? "Preparando QR..."
+            : "Mostrar QR institucional" }}
+        </button>
+
+        <div
+          *ngIf="imagenQrInstitucional &&
+            qrCredencialId === vigente.id_credencial"
+          class="space-y-3"
+        >
+          <img
+            [src]="imagenQrInstitucional"
+            alt="QR de la credencial institucional vigente"
+            width="320"
+            height="320"
+            class="max-w-full"
+          />
+
+          <button
+            type="button"
+            class="rounded-lg border px-4 py-2"
+            [disabled]="operandoCredencial || emitiendo ||
+              consultandoVigente || !consultaVigenteVerificada"
+            (click)="descargarQrInstitucional()"
+          >
+            Descargar QR PNG
+          </button>
+
+          <p class="text-xs text-gray-600">
+            Esta descarga contiene solamente el QR.
+            No sustituye la credencial institucional completa.
+          </p>
+        </div>
+      </section>
       <form
         class="space-y-4 rounded-xl border bg-white p-5"
         (submit)="emitir($event)"
@@ -388,6 +449,9 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   aviso = "";
   credencialEmitida: CredencialInstitucional | null = null;
   credencialVigente: CredencialInstitucional | null = null;
+  imagenQrInstitucional: string | null = null;
+  qrCredencialId: string | null = null;
+  generandoQrInstitucional = false;
   accionCredencialPendiente: "reponer" | "revocar" | null = null;
   motivoAccionCredencial = "";
   operandoCredencial = false;
@@ -418,6 +482,7 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
     }
 
     this.titular = person;
+    this.limpiarQrInstitucional();
     this.credencialEmitida = null;
     this.credencialVigente = null;
     this.consultaVigenteVerificada = false;
@@ -427,6 +492,7 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   }
 
   async consultarCredencialVigente(personId: string): Promise<void> {
+    this.limpiarQrInstitucional();
     this.consultandoVigente = true;
     this.consultaVigenteVerificada = false;
     this.credencialVigente = null;
@@ -484,6 +550,7 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
       this.pagina = response.meta.current_page;
       this.totalPaginas = Math.max(1, response.meta.last_page);
       this.titular = null;
+      this.limpiarQrInstitucional();
       this.credencialEmitida = null;
       this.credencialVigente = null;
       this.consultaVigenteVerificada = false;
@@ -606,6 +673,95 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
     } finally {
       this.operandoCredencial = false;
     }
+  }
+  private limpiarQrInstitucional(): void {
+    this.imagenQrInstitucional = null;
+    this.qrCredencialId = null;
+  }
+
+  async generarQrInstitucional(): Promise<void> {
+    const vigente = this.credencialVigente;
+    const personaId = this.titular?.id_persona;
+
+    if (
+      !vigente ||
+      !personaId ||
+      vigente.id_persona !== personaId ||
+      vigente.estado !== "VIGENTE" ||
+      this.generandoQrInstitucional ||
+      this.operandoCredencial ||
+      this.emitiendo ||
+      this.consultandoVigente ||
+      !this.consultaVigenteVerificada
+    ) {
+      return;
+    }
+
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (!uuid.test(vigente.uid_qr)) {
+      this.error = "La credencial no tiene un UID QR valido.";
+      return;
+    }
+
+    this.generandoQrInstitucional = true;
+    this.limpiarQrInstitucional();
+    this.error = "";
+
+    try {
+      const imagen = await QRCode.toDataURL(vigente.uid_qr, {
+        errorCorrectionLevel: "M",
+        margin: 3,
+        width: 320,
+      });
+
+      if (
+        this.titular?.id_persona !== personaId ||
+        this.credencialVigente?.id_credencial !== vigente.id_credencial ||
+        !this.consultaVigenteVerificada
+      ) {
+        return;
+      }
+
+      this.imagenQrInstitucional = imagen;
+      this.qrCredencialId = vigente.id_credencial;
+    } catch {
+      if (this.titular?.id_persona === personaId) {
+        this.error = "No fue posible generar la imagen del QR.";
+      }
+    } finally {
+      this.generandoQrInstitucional = false;
+    }
+  }
+
+  descargarQrInstitucional(): void {
+    const vigente = this.credencialVigente;
+
+    if (
+      !vigente ||
+      !this.titular ||
+      vigente.id_persona !== this.titular.id_persona ||
+      vigente.estado !== "VIGENTE" ||
+      !this.consultaVigenteVerificada ||
+      this.operandoCredencial ||
+      this.emitiendo ||
+      this.consultandoVigente ||
+      this.qrCredencialId !== vigente.id_credencial ||
+      !this.imagenQrInstitucional
+    ) {
+      return;
+    }
+
+    const enlace = document.createElement("a");
+    const folioSeguro = vigente.folio.replace(/[^A-Z0-9-]/gi, "");
+
+    enlace.href = this.imagenQrInstitucional;
+    enlace.download = `SIGA-QR-INSTITUCIONAL-${folioSeguro}.png`;
+
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
   }
   async emitir(event: Event): Promise<void> {
     event.preventDefault();
