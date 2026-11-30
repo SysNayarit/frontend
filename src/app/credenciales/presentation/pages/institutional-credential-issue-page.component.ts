@@ -339,6 +339,23 @@ interface RespuestaEmision {
             Descargar QR PNG
           </button>
 
+          <button
+            type="button"
+            class="rounded-lg border px-4 py-2 disabled:opacity-50"
+            [disabled]="operandoCredencial || emitiendo ||
+              generandoQrInstitucional || consultandoVigente ||
+              !consultaVigenteVerificada ||
+              !!accionCredencialPendiente"
+            (click)="abrirCredencialImprimible()"
+          >
+            Abrir credencial imprimible
+          </button>
+
+          <p class="text-xs text-gray-600">
+            La impresion utiliza datos existentes de SIGA.
+            Puede guardar la credencial como PDF desde el navegador.
+          </p>
+
           <p class="text-xs text-gray-600">
             Esta descarga contiene solamente el QR.
             No sustituye la credencial institucional completa.
@@ -762,6 +779,265 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
     document.body.appendChild(enlace);
     enlace.click();
     enlace.remove();
+  }
+  abrirCredencialImprimible(): void {
+    const credencial = this.credencialVigente;
+    const persona = this.titular;
+    const imagen = this.imagenQrInstitucional;
+
+    if (
+      !credencial ||
+      !persona ||
+      !imagen ||
+      credencial.id_persona !== persona.id_persona ||
+      credencial.estado !== "VIGENTE" ||
+      this.qrCredencialId !== credencial.id_credencial ||
+      !this.consultaVigenteVerificada ||
+      this.operandoCredencial ||
+      this.emitiendo ||
+      this.generandoQrInstitucional ||
+      this.consultandoVigente ||
+      this.accionCredencialPendiente !== null
+    ) {
+      return;
+    }
+
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(imagen)) {
+      this.error = "La imagen QR no tiene un formato valido.";
+      return;
+    }
+
+    const nombre = this.nombreCompleto(persona).trim();
+
+    if (!nombre || !credencial.folio) {
+      this.error = "Faltan datos para presentar la credencial.";
+      return;
+    }
+
+    // Abrir directamente desde la accion del usuario para
+    // evitar la restriccion de ventanas emergentes.
+    const ventana = window.open(
+      "",
+      "_blank",
+      "width=920,height=680",
+    );
+
+    if (!ventana) {
+      this.error =
+        "El navegador bloqueo la ventana de impresion.";
+      return;
+    }
+
+    ventana.opener = null;
+
+    const doc = ventana.document;
+    doc.title = "SIGA - Credencial institucional";
+
+    // Construir el documento con textContent:
+    // los datos de Persona nunca se interpretan como HTML.
+    const estilos = doc.createElement("style");
+
+    estilos.textContent = `
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px;
+        background: #f7f7f5;
+        font-family: Arial, sans-serif;
+        color: #161a1d;
+      }
+
+      .acciones {
+        margin-bottom: 18px;
+      }
+
+      .acciones button {
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 6px;
+        background: #611232;
+        color: white;
+        cursor: pointer;
+      }
+
+      .credencial {
+        width: 85.6mm;
+        min-height: 54mm;
+        padding: 4mm;
+        border: 1px solid #611232;
+        border-radius: 3mm;
+        background: white;
+        overflow-wrap: anywhere;
+      }
+
+      .encabezado {
+        border-bottom: 1px solid #a57f2c;
+        padding-bottom: 2mm;
+        margin-bottom: 2mm;
+        color: #611232;
+        font-size: 10pt;
+        font-weight: bold;
+      }
+
+      .subtitulo {
+        font-size: 6.5pt;
+        color: #555;
+        font-weight: normal;
+        margin-top: 1mm;
+      }
+
+      .cuerpo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 28mm;
+        gap: 2mm;
+      }
+
+      .campo {
+        margin-bottom: 1.5mm;
+      }
+
+      .etiqueta {
+        display: block;
+        font-size: 5.5pt;
+        color: #555;
+      }
+
+      .valor {
+        display: block;
+        font-size: 7.5pt;
+        font-weight: bold;
+      }
+
+      .qr {
+        width: 27mm;
+        height: 27mm;
+        object-fit: contain;
+      }
+
+      .pie {
+        font-size: 5.5pt;
+        color: #555;
+        margin-top: 2mm;
+        border-top: 1px solid #ddd;
+        padding-top: 1mm;
+      }
+
+      .nota {
+        margin-top: 12px;
+        font-size: 12px;
+        max-width: 650px;
+      }
+
+      @media print {
+        body {
+          padding: 0;
+          background: white;
+        }
+
+        .acciones, .nota {
+          display: none !important;
+        }
+
+        .credencial {
+          break-inside: avoid;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+      }
+    `;
+
+    doc.head.appendChild(estilos);
+
+    const acciones = doc.createElement("div");
+    acciones.className = "acciones";
+
+    const boton = doc.createElement("button");
+    boton.type = "button";
+    boton.textContent = "Imprimir o guardar como PDF";
+    boton.addEventListener("click", () => ventana.print());
+
+    acciones.appendChild(boton);
+
+    const tarjeta = doc.createElement("section");
+    tarjeta.className = "credencial";
+
+    const encabezado = doc.createElement("header");
+    encabezado.className = "encabezado";
+    encabezado.textContent = "SIGA | CREDENCIAL INSTITUCIONAL";
+
+    const subtitulo = doc.createElement("div");
+    subtitulo.className = "subtitulo";
+    subtitulo.textContent =
+      "Documento vinculado al registro institucional";
+    encabezado.appendChild(subtitulo);
+
+    const cuerpo = doc.createElement("div");
+    cuerpo.className = "cuerpo";
+
+    const datos = doc.createElement("div");
+
+    const agregarCampo = (
+      etiqueta: string,
+      valor: string,
+    ): void => {
+      const campo = doc.createElement("div");
+      campo.className = "campo";
+
+      const label = doc.createElement("span");
+      label.className = "etiqueta";
+      label.textContent = etiqueta;
+
+      const contenido = doc.createElement("span");
+      contenido.className = "valor";
+      contenido.textContent = valor;
+
+      campo.append(label, contenido);
+      datos.appendChild(campo);
+    };
+
+    agregarCampo("TITULAR", nombre);
+    agregarCampo("EXPEDIENTE", persona.num_expediente);
+    agregarCampo("CATEGORIA", credencial.categoria);
+    agregarCampo("FOLIO", credencial.folio);
+    agregarCampo(
+      "VIGENCIA DESDE",
+      credencial.vigente_desde || "No especificada",
+    );
+    agregarCampo(
+      "VIGENCIA HASTA",
+      credencial.vigente_hasta || "Sin fecha registrada",
+    );
+
+    const qr = doc.createElement("img");
+    qr.className = "qr";
+    qr.src = imagen;
+    qr.alt = "Codigo QR de validacion institucional";
+
+    cuerpo.append(datos, qr);
+
+    const pie = doc.createElement("footer");
+    pie.className = "pie";
+    pie.textContent =
+      "Verifique la vigencia actual escaneando el QR en SIGA.";
+
+    tarjeta.append(encabezado, cuerpo, pie);
+
+    const nota = doc.createElement("p");
+    nota.className = "nota";
+    nota.textContent =
+      "Esta version utiliza los datos disponibles en SIGA. " +
+      "No incluye fotografia ni emblemas oficiales no confirmados.";
+
+    doc.body.replaceChildren(acciones, tarjeta, nota);
+    ventana.focus();
   }
   async emitir(event: Event): Promise<void> {
     event.preventDefault();
