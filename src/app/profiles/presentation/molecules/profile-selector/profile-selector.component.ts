@@ -24,12 +24,12 @@ interface ProfileSelectionGroup {
       <p
         class="text-xs font-semibold uppercase tracking-[0.15em] text-[#98989a]"
       >
-        Perfil de trabajo
+        Perfil institucional asignado
       </p>
 
       @if (profiles.length > 0) {
         <label for="profile-search" class="sr-only">
-          Buscar perfil de trabajo
+          Buscar perfil institucional asignado
         </label>
 
         <input
@@ -45,7 +45,7 @@ interface ProfileSelectionGroup {
 
         @if (groupedProfiles.length > 0) {
           <label for="profile-selector" class="sr-only">
-            Seleccionar perfil de trabajo
+            Seleccionar perfil institucional asignado
           </label>
 
           <select

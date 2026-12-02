@@ -1,3 +1,4 @@
+import { fetchAcademicPages } from "../components/academic-catalog-reader";
 import {
   inject as injectScheduleCode,
   signal as scheduleCodeSignal,
@@ -37,14 +38,7 @@ interface SuggestedBlock {
 }
 
 // SIGA_HORARIOS_CATALOGOS_I02_R02
-interface SigaCatalogResponse<T> {
-  data: T[];
-  meta: {
-    total: number;
-    current_page: number;
-    last_page: number;
-  };
-}
+
 
 interface SigaProgram {
   id_programa: string;
@@ -873,40 +867,8 @@ export class AcademicClassSchedulePageComponent {
     this.clearSavedView();
   }
 
-  private async fetchAll<T>(endpoint: string): Promise<T[]> {
-    const records: T[] = [];
-    let page = 1;
-    let totalPages = 1;
-
-    do {
-      if (page > 200) {
-        throw new Error("LIMITE_PAGINACION_SUPERADO");
-      }
-
-      const response = await firstValueFrom(
-        this.http.get<SigaCatalogResponse<T>>(
-          `${endpoint}${endpoint.includes("?") ? "&" : "?"}page=${page}&per_page=50`,
-        ),
-      );
-
-      if (
-        !response ||
-        !Array.isArray(response.data) ||
-        !response.meta ||
-        !Number.isInteger(response.meta.last_page) ||
-        response.meta.last_page < 1 ||
-        response.meta.current_page !== page ||
-        (page > 1 && response.meta.last_page !== totalPages)
-      ) {
-        throw new Error("CONTRATO_CATALOGO_INVALIDO");
-      }
-
-      records.push(...response.data);
-      totalPages = response.meta.last_page;
-      page++;
-    } while (page <= totalPages);
-
-    return records;
+  private fetchAll<T>(endpoint: string): Promise<T[]> {
+    return fetchAcademicPages<T>(this.http, endpoint);
   }
 
   private async loadAcademicCatalogs(): Promise<void> {

@@ -19,10 +19,11 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
         </p>
       </div>
 
-      <div class="space-y-2 p-3">
+      <div class="siga-navigation-links space-y-2 p-3">
         <a
           routerLink="/inicio"
-          routerLinkActive="bg-[#611232] text-white shadow-sm"
+[queryParams]="workspace === 'general' ? {} : { contexto: workspace }"
+routerLinkActive="bg-[#611232] text-white shadow-sm"
           [routerLinkActiveOptions]="{
             exact: true,
           }"
@@ -38,6 +39,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
 
           Inicio
         </a>
+        @if (workspace === 'general') {
 
 
         @if (hasPermission("credenciales.emitir") && hasPermission("personas.ver")) {
@@ -147,25 +149,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
         }
 
 
-        @if (
-          hasPermission("academico.organizacion.ver") &&
-          hasPermission("academico.formadores.ver")
-        ) {
-          <a
-            routerLink="/academico/evaluacion-docente/preparacion"
-            routerLinkActive="bg-[#611232] text-white shadow-sm"
-            data-testid="teacher-evaluation-readiness-navigation"
-            class="siga-focus flex items-center gap-3 rounded-xl border border-[#98989a]/20 px-4 py-3 font-semibold text-[#611232] transition hover:bg-[#e6d194]/15"
-          >
-            <span
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e6d194]/35"
-              aria-hidden="true"
-            >
-              E
-            </span>
-            Preparaci├│n de Evaluaci├│n Docente
-          </a>
-        }
+        
         @if (hasPermission("usuarios.ver")) {
           <a
             routerLink="/usuarios"
@@ -204,6 +188,95 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
             Personas
           </a>
         }
+        }
+
+        <!-- SIGA_UI_CTX_O01_R01 -->
+        @if (
+          workspace === "admin" ||
+          (
+            workspace === "general" &&
+            hasPermission("academico.organizacion.ver") &&
+            hasPermission("academico.formadores.ver")
+          )
+        ) {
+          <section class="siga-context-navigation">
+            <h2>Administración académica</h2>
+
+            @if (workspace === "admin") {
+              @if (hasPermission("academico.organizacion.ver")) {
+                <a routerLink="/academico/organizacion"
+                   routerLinkActive="siga-context-active"
+                   class="siga-context-link">
+                  Organización académica
+                </a>
+              }
+
+              @if (hasPermission("academico.horarios.ver")) {
+                <a routerLink="/academico/organizacion/horarios"
+                   routerLinkActive="siga-context-active"
+                   class="siga-context-link">
+                  Horarios académicos
+                </a>
+              }
+
+              @if (hasPermission("academico.formadores.ver")) {
+                <a routerLink="/academico/formadores"
+                   routerLinkActive="siga-context-active"
+                   class="siga-context-link">
+                  Personal formador
+                </a>
+              }
+            }
+
+            @if (
+              hasPermission("academico.organizacion.ver") &&
+              hasPermission("academico.formadores.ver")
+            ) {
+              <a routerLink="/academico/evaluacion-docente/preparacion"
+                 routerLinkActive="siga-context-active"
+                 data-testid="teacher-evaluation-readiness-navigation"
+                 class="siga-context-link">
+                Evaluación Docente
+              </a>
+            }
+          </section>
+        }
+
+        @if (
+          (workspace === "general" || workspace === "cadete") &&
+          hasPermission("academico.cadete.contexto.ver")
+        ) {
+          <section class="siga-context-navigation">
+            <h2>Contexto del cadete</h2>
+
+            <a routerLink="/academico/mi-contexto"
+               routerLinkActive="siga-context-active"
+               class="siga-context-link">
+              Mi contexto y evaluaciones
+            </a>
+          </section>
+        }
+
+        @if (
+          (workspace === "general" || workspace === "docente") &&
+          hasPermission("academico.formador.contexto.ver")
+        ) {
+          <section class="siga-context-navigation">
+            <h2>Contexto docente</h2>
+
+            <a routerLink="/academico/mis-evaluaciones-docente"
+               routerLinkActive="siga-context-active"
+               class="siga-context-link">
+              Mis materias y evaluaciones
+            </a>
+          </section>
+        }
+
+        @if (workspace !== "general") {
+          <a routerLink="/inicio" class="siga-context-link">
+            Volver a todos los módulos
+          </a>
+        }
       </div>
 
       <div class="border-t border-[#98989a]/20 px-5 py-5">
@@ -218,6 +291,9 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
 export class MainNavigationComponent {
   @Input()
   permissions: readonly string[] = [];
+
+  @Input()
+  workspace: "general" | "admin" | "cadete" | "docente" = "general";
 
   hasPermission(permission: string): boolean {
     return this.permissions.includes(permission);
