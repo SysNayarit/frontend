@@ -32,9 +32,16 @@ interface ListaQR {
   template: `
     <section class="mx-auto max-w-5xl space-y-5 p-5">
 
-      <h1 class="text-2xl font-bold">
-        Generador QR
-      </h1>
+      <header class="rounded-xl border bg-white p-5">
+        <h1 class="text-2xl font-bold text-[#611232]">
+          QR de Usuarios
+        </h1>
+        <p class="mt-2 text-sm leading-6 text-gray-700">
+          Genere o descargue el QR de una cuenta de Usuario SIGA.
+          Es diferente del QR de una credencial institucional
+          asociada a una Persona.
+        </p>
+      </header>
 
       <p
         *ngIf="error"
@@ -48,13 +55,14 @@ interface ListaQR {
         Procesando...
       </p>
 
-      <div class="overflow-x-auto rounded-lg border">
+      <div class="overflow-x-auto rounded-xl border bg-white shadow-sm">
         <table class="w-full text-left">
 
           <thead class="border-b bg-gray-100">
             <tr>
               <th class="p-3">Usuario</th>
               <th class="p-3">Roles</th>
+              <th class="p-3">Estado QR</th>
               <th class="p-3">Acción</th>
             </tr>
           </thead>
@@ -73,19 +81,30 @@ interface ListaQR {
               </td>
 
               <td class="p-3">
+                <span
+                  class="rounded-full px-3 py-1 text-xs font-semibold"
+                  [ngClass]="usuario.uid_qr
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-amber-100 text-amber-900'"
+                >
+                  {{ usuario.uid_qr ? "Disponible" : "Pendiente" }}
+                </span>
+              </td>
+
+              <td class="p-3">
                 <button
                   type="button"
                   class="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
                   [disabled]="ocupado || usuario.roles.length === 0"
                   (click)="usuario.uid_qr ? descargar(usuario) : generar(usuario)"
                 >
-                  {{ usuario.uid_qr ? "Descargar" : "Generar" }}
+                  {{ usuario.uid_qr ? "Descargar QR" : "Generar QR" }}
                 </button>
               </td>
             </tr>
 
             <tr *ngIf="!ocupado && usuarios.length === 0">
-              <td colspan="3" class="p-4">
+              <td colspan="4" class="p-4">
                 No se encontraron usuarios.
               </td>
             </tr>

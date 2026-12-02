@@ -79,10 +79,10 @@ type ValidationState =
   template: `
     <section class="credential-qr-page">
       <header>
-        <h1>Validación de credenciales institucionales</h1>
+        <h1>Validar códigos QR en SIGA</h1>
         <p>
-          Compruebe la vigencia de una credencial SIGA
-          mediante su identificador QR.
+          Compruebe códigos QR de Usuarios, credenciales institucionales
+          e inscripciones a eventos, según sus permisos.
         </p>
       </header>
 
@@ -113,6 +113,25 @@ type ValidationState =
             Detener cámara
           </button>
         </div>
+
+        <details class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <summary class="cursor-pointer font-semibold text-[#611232]">
+            Ingresar identificador QR manualmente
+          </summary>
+          <form class="mt-4 space-y-3" (submit)="$event.preventDefault(); validar()">
+            <label for="uidQrManual">Identificador UUID del QR</label>
+            <input id="uidQrManual" #uidManual type="text" maxlength="36"
+              autocomplete="off" spellcheck="false"
+              placeholder="Identificador de 36 caracteres"
+              [value]="qrUid" (input)="qrUid = uidManual.value"
+              [disabled]="consultando || camaraActiva" />
+            <p class="text-sm text-gray-600">Consulte solo identificadores autorizados.</p>
+            <button type="submit"
+              [disabled]="consultando || camaraActiva || !qrUid.trim()">
+              {{ consultando ? "Consultando..." : "Validar identificador" }}
+            </button>
+          </form>
+        </details>
 
         <div class="qr-camera-stage">
           <video
@@ -227,8 +246,12 @@ type ValidationState =
           No se pudo completar la consulta de validación.
         </p>
 
-        <section class="qr-read-history">
-          <h2>Lecturas de esta sesión: {{ conteoLecturas }}</h2>
+        <details class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <summary class="cursor-pointer font-semibold text-[#611232]">
+            Lecturas de esta sesión ({{ conteoLecturas }})
+          </summary>
+          <section class="qr-read-history">
+            <h2 class="sr-only">Historial de esta sesión</h2>
 
           <div *ngIf="usuarioLeido">
             <strong>Último usuario leído:</strong>
@@ -243,9 +266,14 @@ type ValidationState =
             <p>Dispositivo: {{ lectura.dispositivo }}</p>
             <p>Ubicación: {{ lectura.ubicacion }}</p>
           </div>
-        </section>
-        <section class="qr-read-history">
-          <h2>Bitácora de lecturas guardadas</h2>
+          </section>
+        </details>
+        <details class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <summary class="cursor-pointer font-semibold text-[#611232]">
+            Bitácora guardada ({{ totalGuardado }})
+          </summary>
+          <section class="qr-read-history">
+            <h2 class="sr-only">Historial guardado</h2>
 
           <p>Total registrado por este operador: {{ totalGuardado }}</p>
 
@@ -294,7 +322,8 @@ type ValidationState =
               Siguiente
             </button>
           </div>
-        </section>
+          </section>
+        </details>
         <p class="privacy-note">
           La identidad mostrada corresponde a una lectura autorizada.
           La bitácora registra fecha, hora, usuario y dispositivo.
@@ -305,7 +334,7 @@ type ValidationState =
   `,
   styles: [`
     .credential-qr-page {
-      max-width: 780px;
+      max-width: 1080px;
       margin: 0 auto;
       padding: 2rem 1.25rem;
     }
@@ -511,7 +540,7 @@ type ValidationState =
       padding: 0.8rem 1.25rem;
       border: 0;
       border-radius: 0.4rem;
-      background: #174a78;
+      background: #611232;
       color: white;
       font: inherit;
       cursor: pointer;

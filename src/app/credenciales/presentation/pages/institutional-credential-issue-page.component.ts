@@ -1,7 +1,9 @@
+import { ChangeDetectorRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Component, OnInit, inject } from "@angular/core";
 import { firstValueFrom } from "rxjs";
+import { AuthService } from "../../../auth/auth.service";
 import * as QRCode from "qrcode";
 
 import { PersonListItem } from "../../../personas/person.models";
@@ -38,13 +40,29 @@ interface RespuestaEmision {
     <section class="mx-auto max-w-5xl space-y-5 p-5">
       <header class="rounded-xl border bg-white p-5">
         <h1 class="text-2xl font-bold text-[#611232]">
-          Emision de credenciales institucionales
+          Emisión y administración de credenciales
         </h1>
         <p class="mt-2 text-sm text-gray-700">
           Seleccione una Persona registrada en SIGA.
           La identidad y el folio no se capturan nuevamente.
         </p>
       </header>
+
+      <ol aria-label="Pasos de credencialización"
+          class="grid gap-3 text-sm sm:grid-cols-3">
+        <li class="rounded-xl border border-[#a57f2c]/30 bg-white p-4">
+          <strong class="text-[#611232]">1. Seleccionar Persona</strong>
+          <p class="mt-1 text-gray-600">Localice al titular en SIGA.</p>
+        </li>
+        <li class="rounded-xl border border-[#a57f2c]/30 bg-white p-4">
+          <strong class="text-[#611232]">2. Consultar estado</strong>
+          <p class="mt-1 text-gray-600">Verifique si existe una credencial vigente.</p>
+        </li>
+        <li class="rounded-xl border border-[#a57f2c]/30 bg-white p-4">
+          <strong class="text-[#611232]">3. Realizar operación</strong>
+          <p class="mt-1 text-gray-600">Emita, administre o imprima según corresponda.</p>
+        </li>
+      </ol>
 
       <p
         *ngIf="error"
@@ -63,7 +81,7 @@ interface RespuestaEmision {
       </p>
 
       <div class="rounded-xl border bg-white p-5">
-        <h2 class="mb-3 text-lg font-semibold">Seleccionar titular</h2>
+        <h2 class="mb-3 text-lg font-semibold">1. Seleccionar Persona</h2>
 
         <p *ngIf="cargandoPersonas" class="py-2">
           Consultando Personas...
@@ -148,7 +166,7 @@ interface RespuestaEmision {
         aria-label="Consulta de credencial vigente"
       >
         <h2 class="text-lg font-semibold">
-          Credencial vigente del titular
+          2. Estado de la credencial
         </h2>
 
         <p *ngIf="consultandoVigente" role="status">
@@ -362,11 +380,67 @@ interface RespuestaEmision {
           </p>
         </div>
       </section>
+      <section
+        *ngIf="titular"
+        class="space-y-3 rounded-xl border border-[#a57f2c]/40 bg-white p-5"
+        aria-label="Reautenticacion de operaciones sensibles"
+      >
+        <h2 class="text-lg font-semibold text-[#611232]">
+          Confirmar sesion para operaciones sensibles
+        </h2>
+
+        <p class="text-sm text-gray-700">
+          Si SIGA solicita reautenticacion al emitir, reponer o
+          revocar, confirme aqui su contraseña institucional.
+        </p>
+
+        <form
+          class="flex flex-col gap-3"
+          (submit)="confirmarSesionCredencial($event, claveCredencial)"
+        >
+          <label
+            for="claveReautenticacionCredencial"
+            class="font-semibold"
+          >
+            Contraseña del Usuario SIGA
+          </label>
+
+          <input
+            #claveCredencial
+            id="claveReautenticacionCredencial"
+            type="password"
+            autocomplete="current-password"
+            required
+            class="w-full rounded border px-3 py-2"
+            [disabled]="reautenticando"
+          />
+
+          <button
+            type="submit"
+            class="self-start rounded bg-[#611232] px-4 py-2 font-semibold text-white disabled:opacity-50"
+            [disabled]="reautenticando"
+          >
+            {{ reautenticando ? "Confirmando..." : "Confirmar sesión" }}
+          </button>
+        </form>
+
+        <p *ngIf="mensajeReautenticacion" role="status"
+           class="text-sm text-green-800">
+          {{ mensajeReautenticacion }}
+        </p>
+
+        <p *ngIf="errorReautenticacion" role="alert"
+           class="text-sm text-red-800">
+          {{ errorReautenticacion }}
+        </p>
+      </section>
+
       <form
+        *ngIf="!credencialVigente"
         class="space-y-4 rounded-xl border bg-white p-5"
         (submit)="emitir($event)"
       >
-        <h2 class="text-lg font-semibold">Emitir credencial</h2>
+        <h2 class="text-lg font-semibold text-[#611232]">3. Emitir nueva credencial</h2>
 
         <div *ngIf="titular" class="rounded bg-gray-50 p-3">
           <p class="font-semibold">{{ nombreCompleto(titular) }}</p>
@@ -445,7 +519,7 @@ interface RespuestaEmision {
 
         <p class="text-xs text-gray-600">
           Esta pantalla presenta el resultado confirmado por la API.
-          La impresion institucional se habilitara en su etapa correspondiente.
+          Para imprimir la credencial, utilice la opción Abrir credencial imprimible en la sección del QR vigente.
         </p>
       </section>
     </section>
@@ -453,6 +527,8 @@ interface RespuestaEmision {
 })
 export class InstitutionalCredentialIssuePageComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly auth = inject(AuthService);
   private readonly personService = inject(PersonService);
 
   personas: PersonListItem[] = [];
@@ -474,6 +550,49 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
   operandoCredencial = false;
   consultandoVigente = false;
   consultaVigenteVerificada = false;
+
+  reautenticando = false;
+  mensajeReautenticacion = "";
+  errorReautenticacion = "";
+
+  async confirmarSesionCredencial(
+    event: Event,
+    campo: HTMLInputElement,
+  ): Promise<void> {
+    event.preventDefault();
+
+    if (!this.titular || this.reautenticando || !campo.value) {
+      return;
+    }
+
+    this.reautenticando = true;
+    this.mensajeReautenticacion = "";
+    this.errorReautenticacion = "";
+
+    const password = campo.value;
+
+    try {
+      await firstValueFrom(this.auth.reauthenticate(password));
+      this.mensajeReautenticacion =
+        "Reautenticacion confirmada. Puede continuar con su operacion.";
+    } catch (error: unknown) {
+      if (error instanceof HttpErrorResponse && error.status === 422) {
+        this.errorReautenticacion =
+          "La contraseña no fue aceptada.";
+      } else if (
+        error instanceof HttpErrorResponse && error.status === 429
+      ) {
+        this.errorReautenticacion =
+          "Demasiados intentos. Intente nuevamente mas tarde.";
+      } else {
+        this.errorReautenticacion =
+          "No fue posible confirmar la sesion institucional.";
+      }
+    } finally {
+      campo.value = "";
+      this.reautenticando = false;
+    }
+  }
 
   ngOnInit(): void {
     void this.cargarPersonas(1);
@@ -543,6 +662,7 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
     } finally {
       if (this.titular?.id_persona === personId) {
         this.consultandoVigente = false;
+        this.cdr.markForCheck();
       }
     }
   }
@@ -577,6 +697,7 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
       this.error = this.mensajeError(error, "consultar Personas");
     } finally {
       this.cargandoPersonas = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -1097,6 +1218,9 @@ export class InstitutionalCredentialIssuePageComponent implements OnInit {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 401) {
         return "La sesion no es valida. Vuelva a autenticarse.";
+      }
+      if (error.status === 423) {
+        return "Se requiere reautenticacion reciente. Confirme su contraseña en esta pantalla y repita la operacion.";
       }
       if (error.status === 403) {
         return "La operacion requiere permisos o reautenticacion.";
