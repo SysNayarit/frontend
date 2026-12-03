@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { EMPTY, expand, reduce } from "rxjs";
 import { AuthContextService } from "../../../auth/auth-context.service";
 
 interface Person {
@@ -73,15 +74,17 @@ import { AcademicTrainersNavigationComponent } from "../components/academic-trai
 
           <div class="mt-4 space-y-2">
             @for (trainer of trainers(); track trainer.id_registro) {
-              <article class="rounded-lg border p-3">
-                <p class="font-medium">
-                  {{ fullName(trainer) }}
-                </p>
-                <p class="text-xs text-gray-500">
+              <article class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="font-medium">{{ fullName(trainer) }}</p>
+                  <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    Ya es formador
+                  </span>
+                </div>
+                <p class="mt-1 text-xs text-gray-600">
                   Estado de Persona: {{ trainer.estatus_persona }}
                 </p>
-              </article>
-            }
+              </article>            }
           </div>
         }
 
@@ -110,10 +113,28 @@ import { AcademicTrainersNavigationComponent } from "../components/academic-trai
             Registrar personal formador
           </h2>
           <p class="mt-2 text-sm text-gray-600">
-            Selecciona una Persona institucional existente y activa.
-            No se crean Usuarios, roles ni permisos en esta operación.
+            Selecciona una Persona activa para registrarla como docente o instructor.
+            No se crean Usuarios ni se asignan roles.
           </p>
 
+          <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+            <span class="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">Verde: ya registrado</span>
+            <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">Gris: disponible</span>
+            <span class="rounded-full bg-sky-100 px-3 py-1 text-sky-800">Azul: seleccionado</span>
+            <span class="rounded-full bg-amber-100 px-3 py-1 text-amber-800">Ámbar: pendiente</span>
+            <span class="rounded-full bg-rose-100 px-3 py-1 text-rose-800">Rojo: no disponible</span>
+          </div>
+
+          @if (registryLoading()) {
+            <p class="mt-3 text-sm text-amber-800" role="status">
+              Verificando todos los registros de formadores...
+            </p>
+          }
+          @if (registryError()) {
+            <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+              {{ registryError() }}
+            </p>
+          }
           @if (personsLoading()) {
             <p class="mt-4" role="status">Consultando Personas...</p>
           } @else if (personsError()) {
@@ -123,25 +144,52 @@ import { AcademicTrainersNavigationComponent } from "../components/academic-trai
           } @else {
             <div class="mt-4 space-y-2">
               @for (person of persons(); track person.id_persona) {
-                <div class="flex items-center justify-between gap-3 rounded-lg border p-3">
-                  <div>
-                    <p class="text-sm font-medium">{{ fullName(person) }}</p>
-                    <p class="text-xs text-gray-500">
-                      Expediente: {{ person.num_expediente }}
-                      · Estado: {{ person.estatus }}
+                <div
+                  [class]="selectedPerson()?.id_persona === person.id_persona
+                    ? 'flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-sky-400 bg-sky-50 p-3'
+                    : 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3'">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold">{{ fullName(person) }}</p>
+                    <p class="mt-1 text-xs text-gray-600">
+                      Expediente: {{ person.num_expediente }} · Persona: {{ person.estatus }}
                     </p>
+                    <div class="mt-2">
+                      @if (isRegistered(person.id_persona)) {
+                        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                          Ya es formador
+                        </span>
+                      } @else if (!registryReady()) {
+                        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                          Registro por verificar
+                        </span>
+                      } @else if (person.estatus !== 'ACTIVO') {
+                        <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">
+                          No disponible
+                        </span>
+                      } @else if (selectedPerson()?.id_persona === person.id_persona) {
+                        <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+                          Seleccionado
+                        </span>
+                      } @else {
+                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                          Disponible para registro
+                        </span>
+                      }
+                    </div>
                   </div>
                   <button type="button"
-                    class="rounded-lg border border-[#611232] px-3 py-2 text-sm text-[#611232] disabled:opacity-40"
-                    [disabled]="person.estatus !== 'ACTIVO' || saving()"
+                    class="rounded-lg border border-[#611232] px-3 py-2 text-sm font-medium text-[#611232] disabled:cursor-not-allowed disabled:opacity-40"
+                    [attr.aria-pressed]="selectedPerson()?.id_persona === person.id_persona"
+                    [disabled]="!registryReady() || isRegistered(person.id_persona) || person.estatus !== 'ACTIVO' || saving()"
                     (click)="selectPerson(person)">
-                    Seleccionar
+                    {{ isRegistered(person.id_persona) ? 'Registrado' :
+                       selectedPerson()?.id_persona === person.id_persona ? 'Seleccionado' :
+                       'Seleccionar' }}
                   </button>
                 </div>
               }
             </div>
           }
-
           <div class="mt-4 flex items-center gap-3">
             <button type="button"
               class="rounded-lg border px-3 py-2 text-sm"
@@ -161,30 +209,36 @@ import { AcademicTrainersNavigationComponent } from "../components/academic-trai
           </div>
 
           @if (selectedPerson(); as selected) {
-            <div class="mt-5 rounded-xl border border-[#611232]/30 p-4">
-              <p class="text-sm font-semibold">Persona seleccionada</p>
-              <p class="mt-2">{{ fullName(selected) }}</p>
-              <p class="text-sm text-gray-600">
-                Expediente: {{ selected.num_expediente }}
+            <div class="mt-5 rounded-xl border-2 border-sky-300 bg-sky-50 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-semibold text-sky-900">Confirmar registro de formador</p>
+                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                  Pendiente de confirmar
+                </span>
+              </div>
+              <p class="mt-3 text-base font-semibold">{{ fullName(selected) }}</p>
+              <p class="text-sm text-gray-700">Expediente: {{ selected.num_expediente }}</p>
+              <p class="mt-2 text-sm text-gray-700">
+                Esta operación registrará a esta Persona como formador.
+                No creará otra Persona, Usuario ni roles.
               </p>
 
               <label class="mt-4 flex items-start gap-2 text-sm">
                 <input type="checkbox"
                   [checked]="confirmed()"
+                  [disabled]="saving()"
                   (change)="confirmed.set(!confirmed())" />
-                Confirmo que esta Persona corresponde a personal
-                formador real de la institución.
+                Confirmo que la Persona seleccionada es docente o instructor real de la institución.
               </label>
 
               <button type="button"
-                class="mt-4 rounded-lg bg-[#611232] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-                [disabled]="!confirmed() || saving()"
+                class="mt-4 rounded-lg bg-[#611232] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                [disabled]="!confirmed() || !registryReady() || isRegistered(selected.id_persona) || saving()"
                 (click)="registerTrainer()">
-                {{ saving() ? "Registrando..." : "Registrar formador" }}
+                {{ saving() ? "Registrando..." : "Confirmar registro como formador" }}
               </button>
             </div>
           }
-
           @if (operationError()) {
             <p class="mt-4 text-red-700" role="alert">
               {{ operationError() }}
@@ -224,6 +278,10 @@ export class AcademicTrainersPageComponent {
   readonly selectedPerson = signal<Person | null>(null);
   readonly confirmed = signal(false);
   readonly saving = signal(false);
+  readonly registeredIds = signal<ReadonlySet<string>>(new Set<string>());
+  readonly registryReady = signal(false);
+  readonly registryLoading = signal(false);
+  readonly registryError = signal<string | null>(null);
 
   readonly trainerPage = signal(1);
   readonly trainerLastPage = signal(1);
@@ -239,6 +297,7 @@ export class AcademicTrainersPageComponent {
           this.loadTrainers();
           if (this.canRegister() && this.canViewPersons()) {
             this.loadPersons();
+            this.refreshTrainerRegistry();
           }
         },
         error: () => {
@@ -287,6 +346,50 @@ export class AcademicTrainersPageComponent {
     });
   }
 
+  isRegistered(personId: string): boolean {
+    return this.registeredIds().has(personId);
+  }
+
+  refreshTrainerRegistry(): void {
+    this.registryReady.set(false);
+    this.registryLoading.set(true);
+    this.registryError.set(null);
+
+    const fetchPage = (page: number) =>
+      this.http.get<Listing<Trainer>>(
+        `/api/academico/formadores?page=${page}&per_page=20`
+      );
+
+    fetchPage(1).pipe(
+      expand(result =>
+        result.meta.current_page < result.meta.last_page
+          ? fetchPage(result.meta.current_page + 1)
+          : EMPTY
+      ),
+      reduce((ids, result) => {
+        for (const trainer of result.data) {
+          ids.add(trainer.id_persona);
+        }
+        return ids;
+      }, new Set<string>()),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: ids => {
+        this.registeredIds.set(ids);
+        this.registryReady.set(true);
+        this.registryLoading.set(false);
+      },
+      error: () => {
+        this.registryReady.set(false);
+        this.registryLoading.set(false);
+        this.registryError.set(
+          "No se pudo verificar el registro completo de formadores. " +
+          "Por seguridad, el alta permanece deshabilitada."
+        );
+      },
+    });
+  }
+
   loadPersons(page = 1): void {
     if (!this.canRegister() || !this.canViewPersons()) return;
     this.personsLoading.set(true);
@@ -313,7 +416,12 @@ export class AcademicTrainersPageComponent {
   }
 
   selectPerson(person: Person): void {
-    if (person.estatus !== "ACTIVO" || this.saving()) return;
+    if (
+      person.estatus !== "ACTIVO" ||
+      this.saving() ||
+      !this.registryReady() ||
+      this.isRegistered(person.id_persona)
+    ) return;
     this.selectedPerson.set(person);
     this.confirmed.set(false);
     this.operationError.set(null);
@@ -327,6 +435,8 @@ export class AcademicTrainersPageComponent {
       person.estatus !== "ACTIVO" ||
       !this.confirmed() ||
       this.saving() ||
+      !this.registryReady() ||
+      this.isRegistered(person.id_persona) ||
       !this.canRegister() ||
       !this.canViewPersons()
     ) return;
@@ -341,18 +451,27 @@ export class AcademicTrainersPageComponent {
     ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
+        this.registeredIds.update(
+          current => new Set([...current, person.id_persona])
+        );
         this.selectedPerson.set(null);
         this.confirmed.set(false);
         this.operationNotice.set(
           "Personal formador registrado correctamente."
         );
         this.loadTrainers(1);
+        this.refreshTrainerRegistry();
       },
       error: (error: unknown) => {
         this.saving.set(false);
 
         const status = error instanceof HttpErrorResponse
           ? error.status : 0;
+
+        if (status === 422) {
+          this.refreshTrainerRegistry();
+          this.loadTrainers(1);
+        }
 
         this.operationError.set(
           status === 422

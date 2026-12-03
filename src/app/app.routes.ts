@@ -45,6 +45,14 @@ export const routes: Routes = [
         canActivate: [aspirantesInspectionGuard],
       },
       {
+        path: "academico/mis-evaluaciones-docente",
+        loadComponent: () =>
+          import("./academico/presentation/pages/academic-trainer-evaluation-page.component").then(
+            module => module.AcademicTrainerEvaluationPageComponent,
+          ),
+        canActivate: [authGuard],
+      },
+      {
         path: "eventos/gestion",
         loadComponent: () =>
           import("./eventos/presentation/pages/event-management-page.component")
