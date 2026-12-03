@@ -6,9 +6,20 @@ import { AspirantesAceptadosComponent } from './aspirantes-aceptados.component';
 
 interface ResumenAceptacion {personas:number;personas_nuevas:number;personas_vinculadas:number;participaciones:number;contactos:number;contactos_actualizados:number;contactos_conservados:number;documentos:number;filas:number;}
 interface Historial {proceso:string;fecha:string;filas:number;}
+interface RevisionEntrega { estado:'FAVORABLE'|'OBSERVADA'|'REENVIO_ACEPTADO'; total:number; favorables:number; pendientes:number; filas:{fila:number;codigos:string[]}[]; }
+export function validarRevisionEntrega(v:unknown,n:number):RevisionEntrega {
+  if(typeof v!=='object'||v===null||Array.isArray(v))throw new Error('RESPUESTA_INVALIDA');
+  const x=v as Record<string,unknown>,e=x['estado'],f=x['favorables'],p=x['pendientes'];
+  if(!Number.isInteger(n)||n<1||n>1000||x['total']!==n||typeof f!=='number'||!Number.isInteger(f)||f<0||typeof p!=='number'||!Number.isInteger(p)||p<0||!Array.isArray(x['filas']))throw new Error('RESPUESTA_INVALIDA');
+  if(e==='REENVIO_ACEPTADO'){if(f!==0||p!==0||x['filas'].length!==0)throw new Error('RESPUESTA_INVALIDA');}
+  else if((e!=='FAVORABLE'&&e!=='OBSERVADA')||f+p!==n||x['filas'].length!==p||(e==='FAVORABLE')!==(p===0))throw new Error('RESPUESTA_INVALIDA');
+  const vistos=new Set<number>();
+  const filas=x['filas'].map((a:unknown)=>{if(typeof a!=='object'||a===null||Array.isArray(a))throw new Error('RESPUESTA_INVALIDA');const r=a as Record<string,unknown>,i=r['fila'],c=r['codigos'];if(typeof i!=='number'||!Number.isInteger(i)||i<2||i>1048576||vistos.has(i)||!Array.isArray(c)||c.length<1||c.length>40||!c.every(z=>typeof z==='string'&&/^(RC-0[1-5]|SIN_CATEGORIA|C0[1-7]|CM-0[1-6]|CANDIDATO_INCONSISTENTE|BUSQUEDA_INCOMPLETA|FUENTE_INCOMPLETA|IDENTIDAD_NO_CONCILIADA|CFOL-0[1-4]|F0[1-4]|D02|RFP-0[1-5]|REI-0[1-5]|RCT-0[1-5])$/.test(z)))throw new Error('RESPUESTA_INVALIDA');vistos.add(i);return {fila:i,codigos:[...c] as string[]};});
+  return {estado:e,total:n,favorables:f,pendientes:p,filas};
+}
 interface Entrega {
   estado: 'SIN_ENTREGA'|'RECIBIENDO'|'PENDIENTE_CONCILIACION'|'RECHAZADA'|'ERROR_TECNICO';
-  id?: string; proceso?: string; esperados?: number; recibidos?: number; codigos?: string[];
+  revision?:RevisionEntrega; id?: string; proceso?: string; esperados?: number; recibidos?: number; codigos?: string[];
   es_aceptacion: boolean; limite_http_pdf: number; registrada: boolean; puede_aceptar:boolean; resumen_aceptacion: ResumenAceptacion|null;
 }
 const BASE='/api/aspirantes/recepcion-lotes';
@@ -31,7 +42,8 @@ export function validarRecepcion(v: unknown): Entrega {
   if (x['estado']==='SIN_ENTREGA' && x['registrada']===false&&!aceptada) return {estado:'SIN_ENTREGA',es_aceptacion:false,limite_http_pdf:limite,registrada:false,puede_aceptar:permite,resumen_aceptacion:null};
   const e=x['estado']; const id=x['id']; const p=x['proceso']; const a=x['esperados']; const b=x['recibidos']; const c=x['codigos'];
   if ((e!=='RECIBIENDO'&&e!=='PENDIENTE_CONCILIACION'&&e!=='RECHAZADA'&&e!=='ERROR_TECNICO')||typeof id!=='string'||!UUID.test(id)||typeof p!=='string'||!UUID.test(p)||typeof a!=='number'||!Number.isInteger(a)||a<0||a>1000||typeof b!=='number'||!Number.isInteger(b)||b<0||b>a||!Array.isArray(c)||c.length>100||!c.every(y=>typeof y==='string'&&/^[A-Z_0-9]{1,80}$/.test(y))||(e==='PENDIENTE_CONCILIACION'&&(a===0||a!==b))) throw new Error('RESPUESTA_INVALIDA');
-  return {estado:e,id,proceso:p,esperados:a,recibidos:b,codigos:[...c],es_aceptacion:aceptada,limite_http_pdf:limite,registrada:x['registrada'] as boolean,puede_aceptar:permite,resumen_aceptacion:resultado};
+  if(x['revision']!==undefined&&(e!=='PENDIENTE_CONCILIACION'||aceptada))throw new Error('RESPUESTA_INVALIDA');
+  return {estado:e,id,proceso:p,esperados:a,recibidos:b,codigos:[...c],...(x['revision']===undefined?{}:{revision:validarRevisionEntrega(x['revision'],a)}),es_aceptacion:aceptada,limite_http_pdf:limite,registrada:x['registrada'] as boolean,puede_aceptar:permite,resumen_aceptacion:resultado};
 }
 @Component({selector:'app-aspirantes-recepcion-lotes',standalone:true,imports:[AspirantesAceptadosComponent],changeDetection:ChangeDetectionStrategy.OnPush,template:`
 <app-aspirantes-aceptados />
@@ -60,6 +72,27 @@ export function validarRecepcion(v: unknown): Entrega {
         <button type="button" class="rounded-lg border border-[#611232] px-4 py-2 disabled:opacity-50" [disabled]="ocupado() || s.recibidos!==s.esperados || !s.esperados" (click)="cerrar()">Comprobar correspondencia y cerrar recepción</button>
       }
       @if (s.codigos?.length) { <p class="text-sm">Incidencias: {{ s.codigos?.join(', ') }}</p> }
+      @if (!s.es_aceptacion && s.estado==='PENDIENTE_CONCILIACION' && s.proceso===proceso()) {
+        <div class="rounded-xl border border-[#611232]/25 p-4 space-y-3" aria-label="Revisión institucional">
+          <h4 class="font-bold text-[#611232]">Revisión institucional de la entrega</h4>
+          <button type="button" class="rounded-lg border border-[#611232] px-4 py-2 disabled:opacity-50" [disabled]="ocupado()" (click)="revisar()">{{ s.revision ? 'Volver a conciliar' : 'Revisar identidades, folios y reenvíos' }}</button>
+          @if (s.revision; as rev) {
+            @if (rev.estado==='REENVIO_ACEPTADO') {
+              <p role="status" class="font-bold text-emerald-800">Esta entrega ya fue aceptada en este proceso (D03). Excel y PDF idénticos; custodia previa comprobada. No se volverá a registrar ni aceptar.</p>
+              @if (!s.registrada) { <p class="text-sm">Descarta únicamente esta copia temporal para concluir la recepción.</p> }
+            } @else {
+              <p role="status" class="font-semibold">{{ rev.total }} aspirantes · {{ rev.favorables }} favorables · {{ rev.pendientes }} requieren revisión</p>
+              @if (rev.estado==='OBSERVADA') {
+                <p class="text-sm text-amber-800">Aceptación bloqueada. Corrige los errores de origen mediante Reclutamiento o revisa las inconsistencias institucionales por los procedimientos autorizados. Después vuelve a conciliar.</p>
+                <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr><th scope="col" class="p-2">Fila Excel</th><th scope="col" class="p-2">Resultado de revisión</th></tr></thead><tbody>
+                  @for (fila of rev.filas; track fila.fila) { <tr class="border-t"><td class="p-2">{{ fila.fila }}</td><td class="p-2">{{ descripcion(fila.codigos) }}<span class="block text-xs text-gray-600">{{ fila.codigos.join(' · ') }}</span></td></tr> }
+                </tbody></table></div>
+                <button type="button" class="rounded-lg border px-4 py-2" [disabled]="ocupado()" (click)="reporte()">Descargar reporte de observaciones</button>
+              } @else { <p class="text-sm text-emerald-800">Conciliación preliminar favorable. La aceptación requiere una nueva comprobación integral del servidor.</p> }
+            }
+          } @else { <p class="text-sm">Consulta la conciliación actual antes de confirmar la aceptación.</p> }
+        </div>
+      }
       @if (s.resumen_aceptacion; as r) {
         <p class="font-bold text-emerald-800" role="status">Aceptación integral confirmada en SIGA</p>
         <p>Personas nuevas: {{ r.personas_nuevas }} · Existentes vinculadas: {{ r.personas_vinculadas }} · Participaciones: {{ r.participaciones }} · Documentos: {{ r.documentos }}</p>
@@ -70,12 +103,12 @@ export function validarRecepcion(v: unknown): Entrega {
         <p class="font-semibold text-emerald-800" role="status">Entrega registrada en SIGA · En revisión institucional</p>
         <p class="text-sm">Archivos privados protegidos. Pendiente de aceptación integral; el descarte directo está bloqueado.</p>
         @if (s.puede_aceptar && s.proceso===proceso() && s.estado==='PENDIENTE_CONCILIACION') {
-          <button type="button" class="rounded-lg bg-[#611232] px-4 py-2 text-white disabled:opacity-50" [disabled]="ocupado()" (click)="aceptar()">Aceptar integralmente aspirantes ficticios</button>
+          <button type="button" class="rounded-lg bg-[#611232] px-4 py-2 text-white disabled:opacity-50" [disabled]="ocupado() || s.revision?.estado!=='FAVORABLE'" (click)="aceptar()">Aceptar integralmente aspirantes ficticios</button>
           <p class="text-xs">Laboratorio: solo datos ficticios. Si existe una incidencia, se bloqueará toda la aceptación.</p>
         }
       } @else {
         @if (s.estado==='PENDIENTE_CONCILIACION' && s.proceso===proceso()) {
-          <button type="button" class="rounded-lg bg-[#611232] px-4 py-2 text-white disabled:opacity-50" [disabled]="ocupado()" (click)="persistir()">Registrar entrega para revisión institucional</button>
+          <button type="button" class="rounded-lg bg-[#611232] px-4 py-2 text-white disabled:opacity-50" [disabled]="ocupado() || !s.revision || s.revision.estado==='REENVIO_ACEPTADO'" (click)="persistir()">Registrar entrega para revisión institucional</button>
         }
         <button type="button" class="rounded-lg border px-4 py-2" [disabled]="ocupado()" (click)="descartar()">Descartar entrega temporal</button>
       }
@@ -112,8 +145,31 @@ export class AspirantesRecepcionLotesComponent {
     await this.csrf();for(const f of fs){const d=new FormData();d.append('archivo',f,f.name);this.estado.set(await this.post(`${BASE}/${s.id}/pdf`,d));}input.value='';this.mensaje.set('Lote recibido.');
   });}
   cerrar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.estado!=='RECIBIENDO'||s.esperados!==s.recibidos||!s.esperados)return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/cerrar`,null));});}
-  persistir():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||s.estado!=='PENDIENTE_CONCILIACION'||s.proceso!==this.proceso())return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/persistir`,null));});}
-  aceptar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||!s.puede_aceptar||s.proceso!==this.proceso()||!confirm('¿Autorizar la aceptación integral de los aspirantes ficticios de esta entrega? SIGA volverá a verificar la entrega antes de registrar.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/aceptar`,null));});}
+  revisar():Promise<void>{return this.tarea(async()=>{
+    const s=this.estado();if(!s?.id||s.es_aceptacion||s.estado!=='PENDIENTE_CONCILIACION'||s.proceso!==this.proceso())return;
+    const v=validarRecepcion(await firstValueFrom(this.http.get<unknown>(BASE,{params:{revision:s.id}}).pipe(timeout(60000),takeUntilDestroyed(this.destroy))));
+    if(v.id!==s.id||v.proceso!==s.proceso||!v.revision)throw new Error('RESPUESTA_INVALIDA');this.estado.set(v);
+  });}
+  descripcion(c:readonly string[]):string {
+    const t:string[]=[];
+    if(c.includes('RC-03'))t.push('Identidad requiere revisión');
+    if(c.includes('RC-04'))t.push('Conflicto de identidad bloqueante');
+    if(c.includes('RC-05'))t.push('Anomalía de integridad');
+    if(c.includes('SIN_CATEGORIA'))t.push('Identidad no determinada');
+    if(c.includes('D02'))t.push('Participación ya registrada en este proceso');
+    if(c.some(x=>['RFP-03','RFP-04','RFP-05','F02','F03','CFOL-02','CFOL-03'].includes(x)))t.push('Folio requiere revisión');
+    if(c.some(x=>['REI-02','REI-03','REI-04'].includes(x)))t.push('Estatus institucional requiere atención');
+    if(c.includes('RCT-05'))t.push('Inconsistencia de contactos');
+    return t.join(' · ')||'Revisión institucional pendiente';
+  }
+  reporte():void {
+    const s=this.estado(),r=s?.revision;if(!r||r.estado!=='OBSERVADA'||s?.proceso!==this.proceso())return;
+    const lineas=['SIGA - Observaciones de revisión preliminar','No constituye aceptación.','Fila Excel | Resultado | Códigos',...r.filas.map(f=>`${f.fila} | ${this.descripcion(f.codigos)} | ${f.codigos.join(' ')}`)];
+    const url=URL.createObjectURL(new Blob([lineas.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+    try{const a=document.createElement('a');a.href=url;a.download='observaciones-recepcion.txt';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  }
+  persistir():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||s.estado!=='PENDIENTE_CONCILIACION'||s.proceso!==this.proceso()||!s.revision||s.revision.estado==='REENVIO_ACEPTADO')return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/persistir`,null));});}
+  aceptar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||!s.puede_aceptar||s.revision?.estado!=='FAVORABLE'||s.proceso!==this.proceso()||!confirm('¿Autorizar la aceptación integral de los aspirantes ficticios de esta entrega? SIGA volverá a verificar la entrega antes de registrar.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/aceptar`,null));});}
   archivar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.es_aceptacion||!confirm('¿Recibir una nueva entrega? Los documentos y registros de la entrega aceptada se conservarán.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/archivar`,null));this.historial.set(null);});}
   consultarHistorial():Promise<void>{return this.tarea(async()=>{const v=await firstValueFrom(this.http.get<unknown>(`${BASE}/historial`).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(typeof v!=='object'||v===null||!('entregas' in v)||!Array.isArray(v.entregas)||v.entregas.length>20)throw new Error('RESPUESTA_INVALIDA');const h:Historial[]=v.entregas.map((x:unknown)=>{if(typeof x!=='object'||x===null)throw new Error('RESPUESTA_INVALIDA');const a=x as Record<string,unknown>;if(typeof a['proceso']!=='string'||a['proceso'].length>200||typeof a['fecha']!=='string'||a['fecha'].length>80||typeof a['filas']!=='number'||!Number.isInteger(a['filas'])||a['filas']<1||a['filas']>1000)throw new Error('RESPUESTA_INVALIDA');return {proceso:a['proceso'],fecha:a['fecha'],filas:a['filas']};});this.historial.set(h);});}
   descartar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||!confirm('¿Descartar los archivos temporales de esta entrega?'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/descartar`,null));});}
