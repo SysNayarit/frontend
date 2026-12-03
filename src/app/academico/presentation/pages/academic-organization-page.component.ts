@@ -1,3 +1,5 @@
+import { AspirantesXlsxLocalPageComponent } from "../../../aspirantes/aspirantes-xlsx-local-page.component";
+import { AuthContextService } from "../../../auth/auth-context.service";
 import { AcademicOrganizationNavigationComponent } from "../components/academic-organization-navigation.component";
 import { HttpClient } from "@angular/common/http";
 import { AuthService } from "../../../auth/auth.service";
@@ -158,7 +160,7 @@ interface SigaPersonasExcelPreview {
   confirmacion_habilitada: boolean;
 }
 @Component({
-  imports: [AcademicOrganizationNavigationComponent],
+  imports: [AcademicOrganizationNavigationComponent, AspirantesXlsxLocalPageComponent],
   selector: "app-academic-organization-page",
   standalone: true,
   template: `
@@ -184,6 +186,10 @@ interface SigaPersonasExcelPreview {
           Actualizar información
         </button>
       </header>
+
+      @if (authContext.hasPermission("aspirantes.inspeccionar_excel")) {
+        <app-aspirantes-xlsx-local-page />
+      }
 
       <section
         data-testid="siga-cadet-excel-import"
@@ -533,6 +539,7 @@ export class AcademicOrganizationPageComponent implements OnInit {
 
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  readonly authContext = inject(AuthContextService);
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
