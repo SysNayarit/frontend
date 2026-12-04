@@ -17,8 +17,10 @@ export function validarRevisionEntrega(v:unknown,n:number):RevisionEntrega {
   const filas=x['filas'].map((a:unknown)=>{if(typeof a!=='object'||a===null||Array.isArray(a))throw new Error('RESPUESTA_INVALIDA');const r=a as Record<string,unknown>,i=r['fila'],c=r['codigos'];if(typeof i!=='number'||!Number.isInteger(i)||i<2||i>1048576||vistos.has(i)||!Array.isArray(c)||c.length<1||c.length>40||!c.every(z=>typeof z==='string'&&/^(RC-0[1-5]|SIN_CATEGORIA|C0[1-7]|CM-0[1-6]|CANDIDATO_INCONSISTENTE|BUSQUEDA_INCOMPLETA|FUENTE_INCOMPLETA|IDENTIDAD_NO_CONCILIADA|CFOL-0[1-4]|F0[1-4]|D02|RFP-0[1-5]|REI-0[1-5]|RCT-0[1-5])$/.test(z)))throw new Error('RESPUESTA_INVALIDA');vistos.add(i);return {fila:i,codigos:[...c] as string[]};});
   return {estado:e,total:n,favorables:f,pendientes:p,filas};
 }
+interface Antecedente {id:string;entrega:string;proceso:string;numero:number;fecha:string;}
 interface Entrega {
-  estado: 'SIN_ENTREGA'|'RECIBIENDO'|'PENDIENTE_CONCILIACION'|'RECHAZADA'|'ERROR_TECNICO';
+  revisiones?:Antecedente[]; numero_revision?:number;
+  estado: 'SIN_ENTREGA'|'RECIBIENDO'|'PENDIENTE_CONCILIACION'|'RECHAZADA'|'RECHAZO_PENDIENTE'|'ERROR_TECNICO';
   revision?:RevisionEntrega; id?: string; proceso?: string; esperados?: number; recibidos?: number; codigos?: string[];
   es_aceptacion: boolean; limite_http_pdf: number; registrada: boolean; puede_aceptar:boolean; resumen_aceptacion: ResumenAceptacion|null;
 }
@@ -39,11 +41,16 @@ export function validarRecepcion(v: unknown): Entrega {
     if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>1000||x['recibidos']!==n||campos.some(k=>typeof a[k]!=='number'||!Number.isInteger(a[k])||Number(a[k])<0||Number(a[k])>4000)||a['personas']!==n||a['participaciones']!==n||a['documentos']!==n||a['filas']!==n||Number(a['personas_nuevas'])+Number(a['personas_vinculadas'])!==n||Number(a['contactos'])+Number(a['contactos_conservados'])!==4*n||Number(a['contactos_actualizados'])>Number(a['contactos'])) throw new Error('RESPUESTA_INVALIDA');
     resultado=Object.fromEntries(campos.map(k=>[k,a[k]])) as unknown as ResumenAceptacion;
   } else if (resumen!==null) throw new Error('RESPUESTA_INVALIDA');
-  if (x['estado']==='SIN_ENTREGA' && x['registrada']===false&&!aceptada) return {estado:'SIN_ENTREGA',es_aceptacion:false,limite_http_pdf:limite,registrada:false,puede_aceptar:permite,resumen_aceptacion:null};
+  if (x['estado']==='SIN_ENTREGA' && x['registrada']===false&&!aceptada) {
+    const raw=x['revisiones'];if(!Array.isArray(raw)||raw.length>100)throw new Error('RESPUESTA_INVALIDA');
+    const revisiones:Antecedente[]=raw.map((z:unknown)=>{if(typeof z!=='object'||z===null||Array.isArray(z))throw new Error('RESPUESTA_INVALIDA');const t=z as Record<string,unknown>,id=t['id'],entrega=t['entrega'],proceso=t['proceso'],numero=t['numero'],fecha=t['fecha'];if(typeof id!=='string'||!UUID.test(id)||typeof entrega!=='string'||!UUID.test(entrega)||typeof proceso!=='string'||!UUID.test(proceso)||typeof numero!=='number'||!Number.isInteger(numero)||numero<1||numero>=2147483647||typeof fecha!=='string'||fecha.length>80)throw new Error('RESPUESTA_INVALIDA');return {id,entrega,proceso,numero,fecha};});
+    return {estado:'SIN_ENTREGA',es_aceptacion:false,limite_http_pdf:limite,registrada:false,puede_aceptar:permite,resumen_aceptacion:null,revisiones};
+  }
   const e=x['estado']; const id=x['id']; const p=x['proceso']; const a=x['esperados']; const b=x['recibidos']; const c=x['codigos'];
-  if ((e!=='RECIBIENDO'&&e!=='PENDIENTE_CONCILIACION'&&e!=='RECHAZADA'&&e!=='ERROR_TECNICO')||typeof id!=='string'||!UUID.test(id)||typeof p!=='string'||!UUID.test(p)||typeof a!=='number'||!Number.isInteger(a)||a<0||a>1000||typeof b!=='number'||!Number.isInteger(b)||b<0||b>a||!Array.isArray(c)||c.length>100||!c.every(y=>typeof y==='string'&&/^[A-Z_0-9]{1,80}$/.test(y))||(e==='PENDIENTE_CONCILIACION'&&(a===0||a!==b))) throw new Error('RESPUESTA_INVALIDA');
+  if ((e!=='RECIBIENDO'&&e!=='PENDIENTE_CONCILIACION'&&e!=='RECHAZADA'&&e!=='RECHAZO_PENDIENTE'&&e!=='ERROR_TECNICO')||typeof id!=='string'||!UUID.test(id)||typeof p!=='string'||!UUID.test(p)||typeof a!=='number'||!Number.isInteger(a)||a<0||a>1000||typeof b!=='number'||!Number.isInteger(b)||b<0||b>a||!Array.isArray(c)||c.length>100||!c.every(y=>typeof y==='string'&&/^[A-Z_0-9]{1,80}$/.test(y))||(e==='PENDIENTE_CONCILIACION'&&(a===0||a!==b))) throw new Error('RESPUESTA_INVALIDA');
   if(x['revision']!==undefined&&(e!=='PENDIENTE_CONCILIACION'||aceptada))throw new Error('RESPUESTA_INVALIDA');
-  return {estado:e,id,proceso:p,esperados:a,recibidos:b,codigos:[...c],...(x['revision']===undefined?{}:{revision:validarRevisionEntrega(x['revision'],a)}),es_aceptacion:aceptada,limite_http_pdf:limite,registrada:x['registrada'] as boolean,puede_aceptar:permite,resumen_aceptacion:resultado};
+  const numero=x['numero_revision'];if(typeof numero!=='number'||!Number.isInteger(numero)||numero<1||numero>2147483647||(e==='RECHAZO_PENDIENTE'&&x['registrada']!==true))throw new Error('RESPUESTA_INVALIDA');
+  return {estado:e,id,proceso:p,numero_revision:numero,esperados:a,recibidos:b,codigos:[...c],...(x['revision']===undefined?{}:{revision:validarRevisionEntrega(x['revision'],a)}),es_aceptacion:aceptada,limite_http_pdf:limite,registrada:x['registrada'] as boolean,puede_aceptar:permite,resumen_aceptacion:resultado};
 }
 @Component({selector:'app-aspirantes-recepcion-lotes',standalone:true,imports:[AspirantesAceptadosComponent],changeDetection:ChangeDetectionStrategy.OnPush,template:`
 <app-aspirantes-aceptados />
@@ -58,11 +65,17 @@ export function validarRecepcion(v: unknown): Entrega {
   @if (estado(); as s) {
     @if (s.limite_http_pdf < 10485760) { <p role="status" class="text-sm text-amber-800">El límite HTTP de PHP es inferior a 10 MiB. La prueba pequeña puede continuar; el límite efectivo se ajustará antes de cargas mayores.</p> }
     @if (s.estado==='SIN_ENTREGA') {
+      <label class="block font-semibold" for="revision-anterior">Tipo de recepción</label>
+      <select id="revision-anterior" #revisionAnterior class="block w-full rounded-lg border p-3" [disabled]="ocupado()">
+        <option value="">Nueva entrega</option>
+        @for (a of s.revisiones ?? []; track a.id) { @if (a.proceso===proceso()) { <option [value]="a.id">Corrección de entrega {{ a.entrega }} · Revisión {{ a.numero + 1 }} · {{ a.fecha }}</option> } }
+      </select>
       <label class="block font-semibold" for="recepcion-xlsx">Excel de la entrega</label>
       <input id="recepcion-xlsx" #xlsx type="file" accept=".xlsx" [disabled]="ocupado()" class="block w-full rounded-lg border p-3" />
-      <button type="button" class="rounded-lg bg-[#611232] px-4 py-2 text-white disabled:opacity-50" [disabled]="ocupado() || !proceso()" (click)="iniciar(xlsx)">Iniciar recepción</button>
+      <button type="button" class="rounded-lg bg-[#611232] px-4 py-2 text-white disabled:opacity-50" [disabled]="ocupado() || !proceso()" (click)="iniciar(xlsx,revisionAnterior.value)">Iniciar recepción</button>
     } @else {
       <p class="font-semibold">{{ s.es_aceptacion?'Entrega aceptada · custodia privada definitiva':etiqueta(s.estado) }}</p>
+      <p>Revisión {{ s.numero_revision }} · Intento {{ s.id }}</p>
       <p>PDF recibidos: <strong>{{ s.recibidos }} / {{ s.esperados }}</strong></p>
       @if (s.proceso!==proceso()) { <p>Esta entrega pertenece a otro proceso seleccionado. Selecciona el proceso correspondiente para operar la entrega.</p> }
       @if (s.estado==='RECIBIENDO' && s.proceso===proceso()) {
@@ -99,9 +112,15 @@ export function validarRecepcion(v: unknown): Entrega {
         <p>Contactos incorporados: {{ r.contactos }} ({{ r.contactos_actualizados }} actualizaciones) · Conservados: {{ r.contactos_conservados }}</p>
         <p class="text-sm">Se conservan los Folios y los expedientes generados por SIGA. No se han creado cuentas de Usuario ni incorporaciones académicas.</p>
         <button type="button" class="rounded-lg border px-4 py-2" [disabled]="ocupado()" (click)="archivar()">Recibir nueva entrega</button>
+      } @else if (s.estado==='RECHAZO_PENDIENTE') {
+        <p class="font-semibold text-amber-800">Rechazo iniciado. La limpieza debe concluir antes de recibir otra entrega.</p>
+        <button type="button" class="rounded-lg border px-4 py-2" [disabled]="ocupado() || s.proceso!==proceso()" (click)="rechazar()">Concluir limpieza pendiente</button>
       } @else if (s.registrada) {
         <p class="font-semibold text-emerald-800" role="status">Entrega registrada en SIGA · En revisión institucional</p>
         <p class="text-sm">Archivos privados protegidos. Pendiente de aceptación integral; el descarte directo está bloqueado.</p>
+        @if (s.proceso===proceso() && (s.revision?.estado==='OBSERVADA' || s.revision?.estado==='REENVIO_ACEPTADO')) {
+          <button type="button" class="rounded-lg border border-red-800 px-4 py-2 text-red-800" [disabled]="ocupado()" (click)="rechazar()">Rechazar entrega y conservar auditoría</button>
+        }
         @if (s.puede_aceptar && s.proceso===proceso() && s.estado==='PENDIENTE_CONCILIACION') {
           <button type="button" class="rounded-lg bg-[#611232] px-4 py-2 text-white disabled:opacity-50" [disabled]="ocupado() || s.revision?.estado!=='FAVORABLE'" (click)="aceptar()">Aceptar integralmente aspirantes ficticios</button>
           <p class="text-xs">Laboratorio: solo datos ficticios. Si existe una incidencia, se bloqueará toda la aceptación.</p>
@@ -122,7 +141,7 @@ export class AspirantesRecepcionLotesComponent {
   readonly historial=signal<Historial[]|null>(null);
   readonly recuperacionPendiente=signal(false);
   readonly estado=signal<Entrega|null>(null); readonly ocupado=signal(false); readonly mensaje=signal('');
-  etiqueta(e:Entrega['estado']):string { return ({SIN_ENTREGA:'Sin entrega',RECIBIENDO:'Recepción en curso',PENDIENTE_CONCILIACION:'Correspondencia documental correcta · custodia temporal',RECHAZADA:'Entrega rechazada',ERROR_TECNICO:'Error técnico · entrega bloqueada'})[e]; }
+  etiqueta(e:Entrega['estado']):string { return ({SIN_ENTREGA:'Sin entrega',RECIBIENDO:'Recepción en curso',PENDIENTE_CONCILIACION:'Correspondencia documental correcta · custodia temporal',RECHAZADA:'Entrega rechazada',RECHAZO_PENDIENTE:'Limpieza de rechazo pendiente',ERROR_TECNICO:'Error técnico · entrega bloqueada'})[e]; }
   private async get():Promise<Entrega>{return validarRecepcion(await firstValueFrom(this.http.get<unknown>(BASE).pipe(timeout(15000),takeUntilDestroyed(this.destroy))));}
   private async csrf():Promise<void>{await firstValueFrom(this.http.get<void>('/sanctum/csrf-cookie').pipe(timeout(15000),takeUntilDestroyed(this.destroy)));}
   private async post(url:string,body:FormData|null):Promise<Entrega>{return validarRecepcion(await firstValueFrom(this.http.post<unknown>(url,body).pipe(timeout(180000),takeUntilDestroyed(this.destroy))));}
@@ -135,9 +154,10 @@ export class AspirantesRecepcionLotesComponent {
   }
   consultar():Promise<void>{return this.tarea(async()=>{const s=await this.get();if(s.estado==='SIN_ENTREGA'||s.es_aceptacion||this.estado()?.id===s.id){this.estado.set(s);this.recuperacionPendiente.set(false);}else{this.estado.set(null);this.recuperacionPendiente.set(true);}});}
   recuperar():Promise<void>{return this.tarea(async()=>{if(!this.recuperacionPendiente())return;this.estado.set(await this.get());this.recuperacionPendiente.set(false);});}
-  iniciar(input:HTMLInputElement):Promise<void>{return this.tarea(async()=>{
+  iniciar(input:HTMLInputElement,anterior:string):Promise<void>{return this.tarea(async()=>{
     const f=input.files?.[0];if(!f||!f.name.toLowerCase().endsWith('.xlsx')||f.size<1||f.size>5*1024*1024){this.mensaje.set('Selecciona un XLSX de hasta 5 MiB.');return;}
-    await this.csrf();const d=new FormData();d.append('archivo',f,'archivo.xlsx');this.estado.set(await this.post(`${BASE}/procesos/${this.proceso()}`,d));input.value='';
+    const s=this.estado();if(s?.estado!=='SIN_ENTREGA'||(anterior!==''&&!s.revisiones?.some(a=>a.id===anterior&&a.proceso===this.proceso())))return;
+    await this.csrf();const d=new FormData();d.append('archivo',f,'archivo.xlsx');const url=`${BASE}/procesos/${this.proceso()}`+(anterior?`/revision/${anterior}`:'');this.estado.set(await this.post(url,d));input.value='';
   });}
   enviar(input:HTMLInputElement):Promise<void>{return this.tarea(async()=>{
     const s=this.estado();const fs=Array.from(input.files??[]);if(!s?.id||s.estado!=='RECIBIENDO'||!fs.length||fs.length>1000){this.mensaje.set('Selecciona los PDF de la entrega.');return;}
@@ -172,5 +192,6 @@ export class AspirantesRecepcionLotesComponent {
   aceptar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||!s.puede_aceptar||s.revision?.estado!=='FAVORABLE'||s.proceso!==this.proceso()||!confirm('¿Autorizar la aceptación integral de los aspirantes ficticios de esta entrega? SIGA volverá a verificar la entrega antes de registrar.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/aceptar`,null));});}
   archivar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.es_aceptacion||!confirm('¿Recibir una nueva entrega? Los documentos y registros de la entrega aceptada se conservarán.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/archivar`,null));this.historial.set(null);});}
   consultarHistorial():Promise<void>{return this.tarea(async()=>{const v=await firstValueFrom(this.http.get<unknown>(`${BASE}/historial`).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(typeof v!=='object'||v===null||!('entregas' in v)||!Array.isArray(v.entregas)||v.entregas.length>20)throw new Error('RESPUESTA_INVALIDA');const h:Historial[]=v.entregas.map((x:unknown)=>{if(typeof x!=='object'||x===null)throw new Error('RESPUESTA_INVALIDA');const a=x as Record<string,unknown>;if(typeof a['proceso']!=='string'||a['proceso'].length>200||typeof a['fecha']!=='string'||a['fecha'].length>80||typeof a['filas']!=='number'||!Number.isInteger(a['filas'])||a['filas']<1||a['filas']>1000)throw new Error('RESPUESTA_INVALIDA');return {proceso:a['proceso'],fecha:a['fecha'],filas:a['filas']};});this.historial.set(h);});}
+  rechazar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||s.proceso!==this.proceso()||(s.estado!=='RECHAZO_PENDIENTE'&&s.revision?.estado!=='OBSERVADA'&&s.revision?.estado!=='REENVIO_ACEPTADO'))return;if(!confirm('¿Concluir el rechazo? Se eliminarán los documentos temporales y se conservará únicamente la trazabilidad mínima.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/rechazar`,null));this.mensaje.set('Rechazo concluido. Selecciona la entrega rechazada para recibir una revisión corregida.');});}
   descartar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||!confirm('¿Descartar los archivos temporales de esta entrega?'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/descartar`,null));});}
 }
