@@ -17,7 +17,7 @@ const FOLIO=/^[A-Z0-9]{1,100}$/;
 @if (cap()?.consulta) {
 <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/10 space-y-4" aria-labelledby="aceptados-titulo">
   <h3 id="aceptados-titulo" class="text-xl font-bold text-[#611232]">Consulta de aspirantes aceptados</h3>
-  <p class="text-sm">Consulta independiente de la recepción actual. Solo procesos ficticios del laboratorio.</p>
+  <p class="text-sm">Consulta independiente de la recepción actual, limitada a los procesos autorizados y a los permisos institucionales.</p>
   <form class="flex flex-wrap gap-2 items-end" (submit)="$event.preventDefault(); buscar(termino.value)">
     <label class="flex-1 min-w-48 font-semibold">Nombre, Folio o expediente
       <input #termino type="search" required minlength="2" maxlength="100" autocomplete="off" class="block w-full border rounded-lg p-2 font-normal" />

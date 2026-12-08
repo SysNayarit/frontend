@@ -20,31 +20,31 @@ import { inspeccionarExcelLocal, type ResultadoXlsxLocal } from "./aspirantes-xl
       <div class="space-y-6">
         <header class="rounded-2xl border border-[#a57f2c]/40 bg-white p-6 shadow-sm">
           <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#611232]">
-            SIGA · Aspirantes · C81-03B.3A
+            SIGA · Aspirantes
           </p>
           <h2 id="aspirantes-recepcion-titulo" class="mt-2 text-xl font-bold text-[#611232]">
-            Recepción de aspirantes desde Excel
+            Recepción y gestión de aspirantes
           </h2>
           <p class="mt-3 leading-7 text-[#444]">
-            Selecciona un archivo de ejemplo XLSX y consulta los resultados de
+            Selecciona un archivo XLSX de aspirantes y consulta los resultados de
             sus controles estructurales en el navegador. Solo al pulsar Inspeccionar en el servidor
             se enviará el archivo al servicio protegido del SIGA.
           </p>
           <p role="note" class="mt-4 rounded-xl border border-[#c29d49] bg-[#fff5dc] p-4 text-sm font-semibold text-[#6d4713]">
-            PRUEBA DE INTEGRACIÓN CON DATOS FICTICIOS.
-            No utilices expedientes ni información personal real.
+            USO INSTITUCIONAL AUTORIZADO.
+            Utiliza exclusivamente información autorizada para el entorno de operación. En ambientes de pruebas, emplea únicamente datos ficticios.
             El resultado incluye conciliación preliminar de identidades; no constituye aceptación ni registro.
           </p>
         </header>
 
         <section aria-labelledby="seleccion-titulo" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/10">
-          <h3 id="seleccion-titulo" class="text-xl font-bold">1. Seleccionar archivo de ejemplo</h3>
+          <h3 id="seleccion-titulo" class="text-xl font-bold">1. Seleccionar archivo de aspirantes</h3>
           <p class="mt-2 text-sm text-[#555]">
-            Formato .xlsx, tamaño máximo 5 MiB. Usa únicamente los ejemplos ficticios del paquete.
-            Sin instalación de dependencias adicionales.
+            Formato .xlsx, tamaño máximo 5 MiB. Utiliza la estructura institucional de recepción de aspirantes.
+            Verifica que el archivo corresponda a la entrega que deseas revisar.
           </p>
           <div class="mt-4 rounded-lg border border-[#ddd] p-3">
-            <label for="asp-proceso" class="block text-sm font-semibold">Proceso de Reclutamiento (prueba)</label>
+            <label for="asp-proceso" class="block text-sm font-semibold">Proceso de Reclutamiento</label>
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <button type="button" class="rounded-lg border px-3 py-2 text-sm" [disabled]="procesando() || cargandoProcesos()" (click)="cargarProcesos()">Consultar procesos disponibles</button>
               <select id="asp-proceso" class="rounded-lg border p-2 text-sm" [value]="proceso()" [disabled]="procesando() || cargandoProcesos()" (change)="seleccionarProceso($event)">
@@ -53,14 +53,14 @@ import { inspeccionarExcelLocal, type ResultadoXlsxLocal } from "./aspirantes-xl
               </select>
             </div>
             @if (mensajeProceso()) { <p role="status" class="mt-2 text-sm">{{ mensajeProceso() }}</p> }
-            <p class="mt-2 text-sm">Selecciona el proceso ficticio para consultar Folio, participación, estatus y contactos. No se guardará la entrega.</p>
+            <p class="mt-2 text-sm">Selecciona un proceso autorizado para consultar Folio, participación, estatus y contactos. No se guardará la entrega.</p>
           </div>
           <div class="mt-5 flex flex-wrap items-center gap-4">
             <input
               #archivo
               type="file"
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              aria-label="Seleccionar Excel ficticio"
+              aria-label="Seleccionar Excel de aspirantes"
               class="max-w-full rounded-lg border border-[#aaa] bg-white p-3 text-sm"
               [disabled]="procesando()"
               (change)="seleccionar($event)"
@@ -141,7 +141,7 @@ import { inspeccionarExcelLocal, type ResultadoXlsxLocal } from "./aspirantes-xl
             <p class="mt-5 text-xs text-[#595959]">
               Alcance: una hoja (incluidas ocultas), texto sin fórmulas, diez encabezados,
               campos obligatorios, Folio, longitud de CURP/RFC y duplicados en el Excel.
-              Esta verificación de navegador no sustituye las pruebas del backend ni valida
+              Esta verificación en el navegador no sustituye la revisión del servidor ni valida
               documentos PDF, teléfonos, correos, identidad, elegibilidad o base de datos.
             </p>
           </section>
@@ -211,12 +211,12 @@ import { inspeccionarExcelLocal, type ResultadoXlsxLocal } from "./aspirantes-xl
           </section>
         }
 
-        @if (proceso() && authContext.hasPermission('aspirantes.consultar_recepcion') && authContext.hasPermission('aspirantes.recibir_entregas')) {
+        @if (authContext.hasPermission('aspirantes.consultar_recepcion') && authContext.hasPermission('aspirantes.recibir_entregas')) {
           <app-aspirantes-recepcion-lotes [proceso]="proceso()" />
         }
         <footer class="text-sm text-[#555]">
           
-          <p class="mt-2">Solo desarrollo en localhost. No publicar ni utilizar información real.</p>
+          <p class="mt-2">La información y los documentos deben tratarse conforme a las autorizaciones y medidas de protección institucionales.</p>
         </footer>
       </div>
     </section>
@@ -248,7 +248,7 @@ export class AspirantesXlsxLocalPageComponent {
     this.mensajeProceso.set(null);
     try {
       const p = await firstValueFrom(this.api.procesos().pipe(takeUntilDestroyed(this.destroyRef)));
-      if (!this.destroyRef.destroyed) { this.procesos.set(p); if (!p.length) this.mensajeProceso.set('Sin proceso ficticio disponible.'); }
+      if (!this.destroyRef.destroyed) { this.procesos.set(p); if (!p.length) this.mensajeProceso.set('No hay procesos de Reclutamiento disponibles.'); }
     } catch { if (!this.destroyRef.destroyed) this.mensajeProceso.set('No se pudo consultar el proceso o no tienes permiso.'); }
     finally { this.cargandoProcesos.set(false); }
   }

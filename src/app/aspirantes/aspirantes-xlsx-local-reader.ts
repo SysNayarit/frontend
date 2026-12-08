@@ -282,7 +282,7 @@ export async function inspeccionarExcelLocal(archivo: File): Promise<ResultadoXl
 
   try {
     if (!/\.xlsx$/i.test(archivo.name) || archivo.size <= 0 || archivo.size > MAX_ARCHIVO) {
-      errorArchivo("Selecciona un .xlsx ficticio de hasta 5 MiB.");
+      errorArchivo("Selecciona un archivo .xlsx de hasta 5 MiB.");
     }
     const zip = new LectorZip(await archivo.arrayBuffer());
     if (!zip.existe("[Content_Types].xml") || !zip.existe("xl/workbook.xml") ||
@@ -314,7 +314,7 @@ export async function inspeccionarExcelLocal(archivo: File): Promise<ResultadoXl
       }
     }
     const renglones = descendientes(documento, "row");
-    if (renglones.length > MAX_FILAS_FISICAS + 1) errorArchivo("El ejemplo supera el límite local de 2000 filas.");
+    if (renglones.length > MAX_FILAS_FISICAS + 1) errorArchivo("El archivo supera el límite local de 2000 filas.");
     // Preflight como Laravel: las formulas y los tipos nativos se comprueban
     // sobre toda la hoja ANTES de evaluar los datos, sus duplicados o encabezados.
     for (const renglon of renglones) {
@@ -368,7 +368,7 @@ export async function inspeccionarExcelLocal(archivo: File): Promise<ResultadoXl
         errorArchivo("Los datos XLSX exceden las columnas declaradas.");
       }
       filasRevisadas++;
-      if (filasRevisadas > MAX_FILAS) errorArchivo("El ejemplo supera 1000 filas útiles.");
+      if (filasRevisadas > MAX_FILAS) errorArchivo("El archivo supera 1000 filas útiles.");
       const valores = COLUMNAS_ASPIRANTES.map((campo, idx) => {
         const original = celdas.get(idx) ?? "";
         const limpio = recortarComoPhp(original);
