@@ -1,8 +1,8 @@
 # SIGA — Aspirantes: Frontend y operación académica
 
-**Corte de evidencia:** 8 de diciembre de 2026.
+**Corte de evidencia:** 9 de diciembre de 2026.
 
-**Estado:** incorporación documental local autorizada por el responsable el 8 de diciembre de 2026; describe el desarrollo de la rama `feature/c82-integracion-conjunta`. No acredita publicación en `main`, despliegue ni liberación a producción.
+**Estado:** actualización documental propuesta tras C85-05C.4B-R1; describe la base publicada de `feature/c82-integracion-conjunta` y la protección extraordinaria implementada y probada localmente el 9 de diciembre. Pendiente de aprobación documental, consolidación y publicación de los nuevos cambios. No acredita publicación en `main`, despliegue ni liberación a producción.
 
 **Ubicación:** `docs/ASPIRANTES.md` del repositorio Frontend.
 
@@ -54,8 +54,13 @@ El componente valida el contrato JSON de `GET /api/aspirantes/recepcion-lotes` y
 | Entrega registrada pendiente de aceptación | Se conserva protegida; no ofrecer descarte. Resolver alcance institucional antes de reanudar. |
 | Rechazo previamente iniciado | Permitir conclusión de limpieza sin volver a seleccionar ese proceso. |
 | Entrega aceptada | Permitir archivo/conclusión preservando documentos definitivos. |
+| HTTP 409 `RECUPERACION_PENDIENTE` | Ocultar estado y controles de nueva entrega, desactivar recuperación ordinaria y mostrar solicitud de intervención autorizada. |
 
 La sección de recepción permanece disponible para sus usuarios autorizados incluso sin proceso seleccionado. La consulta de aceptados conserva su presentación habitual al seleccionar proceso. El retiro de autorización durante una recepción se probó mediante respuestas simuladas, no mediante retirada efectiva en el entorno real; sigue pendiente ese ensayo integral.
+
+### Contingencia extraordinaria: estado de recepción ausente
+
+El Backend distingue una ausencia legítima de entrega de una inconsistencia detectada en la custodia propia del usuario. En el segundo caso devuelve HTTP 409 `RECUPERACION_PENDIENTE`. El componente `aspirantes-recepcion-lotes.component.ts` limpia el estado de recepción representado, desactiva la recuperación ordinaria y muestra: «Existe una inconsistencia en la recepción documental. No inicies otra entrega. Solicita una recuperación autorizada al responsable del SIGA.» La misma protección se aplica cuando la reconsulta posterior a otro error devuelve ese código. No se agrega una pantalla de recuperación automática ni se ofrece una acción que reconstruya o elimine expedientes. El operador debe conservar la información y notificar al responsable; después de la restitución autorizada, consultar nuevamente. El mensaje no implica que se haya certificado la integridad de todos los documentos ni que cualquier pérdida de almacenamiento pueda repararse. La recuperación normal de una entrega incompleta con estado existente sigue disponible.
 
 ## 5. Contratos y seguridad
 
@@ -77,6 +82,10 @@ Las advertencias de seguridad, conciliación preliminar, no incorporación como 
 
 Archivos de pruebas: `aspirantes-excel-api.service.spec.ts`, `aspirantes-continuidad-institucional.spec.ts` y `aspirantes-organizacion-academica.spec.ts`. La cobertura indicada no constituye una regresión completa de todo el Frontend ni una auditoría global de accesibilidad, seguridad o rendimiento. Conservar pruebas de acceso y continuidad aunque cambien las leyendas; cuando sea posible, preferir criterios estructurados de ejecución sobre expresiones regulares aplicadas a salidas decoradas.
 
-Pendientes conjuntos: instalación limpia y actualización coordinada de Backend, escenario real de retirada de proceso durante recepción, contingencias y volumen, revisión de requisitos de producción y aprobación de despliegue. La advertencia genérica de ambientes de pruebas no es una detección automática del ambiente. No modificar controles compartidos ni publicar desde la rama local sin aprobación.
+- C85-05C.3-R1: 21/21 pruebas Angular en tres archivos de pruebas, incluidas dos nuevas sobre la contingencia directa y la reconsulta posterior a error. El primer intento falló por una espera asíncrona insuficiente y una limpieza incompleta del entorno de pruebas; se corrigió exclusivamente la prueba, no el código funcional. Compilación satisfactoria con 557.28 kB iniciales (umbral 500 kB) y avisos CommonJS de `qrcode` y `jsqr` en Credenciales; no se modificaron dependencias ni presupuestos compartidos.
+- C85-05C.4A: recepción y verificación local de 1000 aspirantes y 1000 PDF sintéticos, 7/7; no es una medición del navegador, de la red o de aceptación integral en PostgreSQL.
+- C85-05C.4B-R1: 6/6 HTTP y conservación con sesión real del Administrador del laboratorio; GET y nuevo inicio bloqueados con 409, restitución y disponibilidad posterior. El comportamiento visual nuevo se comprobó mediante pruebas de componente; no se inició Angular en el ensayo HTTP.
 
-Referencia local antes de consolidación: HEAD Frontend `0f4721b13647215c456425442aef973a40a7cb54`, seis archivos pendientes de commit; mismo commit como referencia publicada de integración del 04-dic. Evidencias custodiadas por el responsable, PCP 0069 y C85-02E.1C/E.2. Actualizar referencias de publicación solo cuando se verifiquen los commits remotos correspondientes.
+Pendientes conjuntos: instalación limpia y actualización coordinada de Backend, escenario real de retirada de proceso durante recepción, rechazo interrumpido con PostgreSQL real, validación de carga representativa y de aceptación integral a volumen, revisión de requisitos de producción y aprobación de despliegue. La advertencia genérica de ambientes de pruebas no es una detección automática del ambiente. No modificar controles compartidos ni publicar desde la rama local sin aprobación.
+
+Referencia local antes de consolidación: HEAD Frontend `c8d520568cde446b55819bca78fb2989ac769dd5`, base de integración publicada; main de referencia `b483f192b0fcb9ab6ea22ab141415a21942c9850`. Un componente y una prueba modificados localmente, sin commit. Evidencias custodiadas por el responsable, PCP 0069 y 0077, C85-02E y C85-05C.3-R1/.4A/.4B-R1. Actualizar referencias de publicación solo cuando se verifiquen los commits remotos correspondientes.

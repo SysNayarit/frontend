@@ -13,6 +13,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 
 import {
@@ -70,8 +71,11 @@ describe('Continuidad institucional de Aspirantes', () => {
   });
 
   afterEach(() => {
-    http.verify();
-    TestBed.resetTestingModule();
+    try {
+      http.verify();
+    } finally {
+      TestBed.resetTestingModule();
+    }
   });
 
   function presentar(respuesta: unknown): void {
@@ -180,6 +184,81 @@ describe('Continuidad institucional de Aspirantes', () => {
     expect(
       boton('Recibir nueva entrega')?.disabled
     ).toBe(false);
+  });
+
+  it('bloquea una nueva entrega ante perdida extraordinaria del estado', async () => {
+    fixture.componentRef.setInput('proceso', proceso);
+    fixture.detectChanges();
+
+    http.expectOne('/api/aspirantes/aceptados/capacidades')
+      .flush({
+        consulta: true,
+        documentos: true,
+        descarga: true,
+      });
+
+    presentar(vacio);
+
+    expect(boton('Iniciar recepción')).toBeDefined();
+
+    component.recuperacionPendiente.set(true);
+
+    const consulta = component.consultar();
+
+    http.expectOne('/api/aspirantes/recepcion-lotes')
+      .flush(
+        {
+          codigo_error: 'RECUPERACION_PENDIENTE',
+          es_aceptacion: false,
+        },
+        {
+          status: 409,
+          statusText: 'Conflict',
+        },
+      );
+
+    await consulta;
+
+    fixture.detectChanges();
+
+    expect(component.estado()).toBeNull();
+    expect(component.recuperacionPendiente()).toBe(false);
+    expect(component.ocupado()).toBe(false);
+    expect(component.mensaje()).toContain('recuperación autorizada');
+
+    expect(boton('Iniciar recepción')).toBeUndefined();
+    expect(boton('Recuperar entrega incompleta')).toBeUndefined();
+  });
+
+  it('reconoce la contingencia durante una consulta posterior a un error', async () => {
+    presentar(vacio);
+
+    const consulta = component.consultar();
+
+    http.expectOne('/api/aspirantes/recepcion-lotes')
+      .flush(
+        { codigo_error: 'RECEPCION_NO_DISPONIBLE' },
+        { status: 503, statusText: 'Unavailable' },
+      );
+
+    const reconsulta = await vi.waitFor(
+      () => http.expectOne('/api/aspirantes/recepcion-lotes'),
+      {
+        timeout: 2000,
+        interval: 10,
+      },
+    );
+
+    reconsulta.flush(
+        { codigo_error: 'RECUPERACION_PENDIENTE' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+    await consulta;
+
+    expect(component.estado()).toBeNull();
+    expect(component.recuperacionPendiente()).toBe(false);
+    expect(component.mensaje()).toContain('recuperación autorizada');
   });
 
   it('conserva las operaciones ordinarias autorizadas', () => {

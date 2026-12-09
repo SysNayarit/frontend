@@ -170,11 +170,26 @@ export class AspirantesRecepcionLotesComponent {
   private async get():Promise<Entrega>{return validarRecepcion(await firstValueFrom(this.http.get<unknown>(BASE).pipe(timeout(15000),takeUntilDestroyed(this.destroy))));}
   private async csrf():Promise<void>{await firstValueFrom(this.http.get<void>('/sanctum/csrf-cookie').pipe(timeout(15000),takeUntilDestroyed(this.destroy)));}
   private async post(url:string,body:FormData|null):Promise<Entrega>{return validarRecepcion(await firstValueFrom(this.http.post<unknown>(url,body).pipe(timeout(180000),takeUntilDestroyed(this.destroy))));}
+  private bloquearRecuperacionExtraordinaria():void {
+    this.estado.set(null);
+    this.recuperacionPendiente.set(false);
+    this.mensaje.set('Existe una inconsistencia en la recepción documental. No inicies otra entrega. Solicita una recuperación autorizada al responsable del SIGA.');
+  }
+
   private async tarea(fn:()=>Promise<void>):Promise<void>{
     if(this.ocupado())return;this.ocupado.set(true);this.mensaje.set('');
     try{await fn();}catch(e){
       const code=e instanceof HttpErrorResponse&&typeof e.error?.codigo_error==='string'&&/^[A-Z_0-9]{1,80}$/.test(e.error.codigo_error)?e.error.codigo_error:null;
-      if(!this.destroy.destroyed){this.mensaje.set(code??(e instanceof HttpErrorResponse&&e.status===413?'El servidor rechazó el tamaño de la carga.':'No se completó la operación. Consulta la entrega antes de reintentar.'));try{const s=await this.get();if(s.estado==='SIN_ENTREGA'||s.es_aceptacion||this.estado()?.id===s.id){this.estado.set(s);this.recuperacionPendiente.set(false);}else{this.estado.set(null);this.recuperacionPendiente.set(true);}}catch{this.estado.set(null);}}
+      if(!this.destroy.destroyed&&code==='RECUPERACION_PENDIENTE'){
+        this.bloquearRecuperacionExtraordinaria();
+        return;
+      }
+      if(!this.destroy.destroyed){this.mensaje.set(code??(e instanceof HttpErrorResponse&&e.status===413?'El servidor rechazó el tamaño de la carga.':'No se completó la operación. Consulta la entrega antes de reintentar.'));try{const s=await this.get();if(s.estado==='SIN_ENTREGA'||s.es_aceptacion||this.estado()?.id===s.id){this.estado.set(s);this.recuperacionPendiente.set(false);}else{this.estado.set(null);this.recuperacionPendiente.set(true);}}catch(errorConsulta){
+        this.estado.set(null);
+        if(errorConsulta instanceof HttpErrorResponse&&errorConsulta.error?.codigo_error==='RECUPERACION_PENDIENTE'){
+          this.bloquearRecuperacionExtraordinaria();
+        }
+      }}
     }finally{this.ocupado.set(false);}
   }
   consultar():Promise<void>{return this.tarea(async()=>{const s=await this.get();if(s.estado==='SIN_ENTREGA'||s.es_aceptacion||this.estado()?.id===s.id){this.estado.set(s);this.recuperacionPendiente.set(false);}else{this.estado.set(null);this.recuperacionPendiente.set(true);}});}
