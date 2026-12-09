@@ -1,7 +1,7 @@
 # SIGA | Registro Institucional de Asignaciones
 
-**Contrato:** CID-SIGA v1.0
-**Checkpoint:** CID-SIGA-20261208-001
+**Contrato:** CID-SIGA v1.1
+**Checkpoint:** CID-SIGA-20261208-002
 **Estado documental:** aprobado; vigente al publicarse en main.
 **Equipos:** SIGA-C1 y SIGA-C2.
 
@@ -142,3 +142,26 @@ acuerdo documentado y checkpoint.
 
 Este documento no sustituye los controles técnicos
 de concurrencia y publicación de GitHub.
+
+## 11. Colaboración y ramas de Manuel
+
+Manuel es colaborador independiente con ramas
+de desarrollo existentes que deben respetarse.
+
+Sus ramas no se reasignan ni modifican por
+aplicar las reglas locales de SIGA-C1/C2.
+
+Las tareas de Manuel se coordinarán antes de
+integrar cambios en main.
+
+La comunicación incluirá contrato vigente,
+contratos técnicos, dependencias y criterios
+de integración.
+
+No se presumirá que sus ramas están desactualizadas
+por tener un historial diferente de main.
+
+No se le instalará obligatoriamente el Guardián.
+
+La aceptación de sus avances requerirá revisión
+de compatibilidad, validación y checkpoint.

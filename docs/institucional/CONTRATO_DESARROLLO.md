@@ -1,9 +1,10 @@
-# CID-SIGA v1.0
+# CID-SIGA v1.1
 ## Contrato Institucional de Desarrollo SIGA
 
 **Aprobación:** 2026-12-08
 **Aplicación:** SIGA-C1, SIGA-C2 y asistentes de IA.
-**Checkpoint:** CID-SIGA-20261208-001
+**Checkpoint inicial:** CID-SIGA-20261208-001
+**Checkpoint vigente:** CID-SIGA-20261208-002
 
 ### Artículo 1. Fuente oficial
 Los repositorios oficiales son Gardurom/Backend y
@@ -106,3 +107,42 @@ PowerShell completos cuando corresponda.
 ### Modificación del contrato
 Cualquier cambio requiere acuerdo institucional,
 nueva versión y checkpoint publicado.
+
+### Artículo 14. Colaboración con Manuel
+
+Este contrato y el Guardián institucional se aplican
+directamente a SIGA-C1 y SIGA-C2.
+
+Manuel conserva sus ramas de desarrollo existentes,
+su historial, sus avances y su autonomía de trabajo.
+
+No se eliminarán, renombrarán, fusionarán ni
+modificarán sus ramas sin autorización expresa.
+
+No se le impondrá automáticamente el Guardián,
+la regla local de un commit ni el procedimiento
+de actualización de SIGA-C1/C2.
+
+Se le comunicarán las versiones del contrato,
+las asignaciones, los contratos técnicos aplicables
+y las indicaciones necesarias para una integración.
+
+Antes de incorporar sus modificaciones a main:
+- Identificar la rama y los commits de origen.
+- Respetar el trabajo y la autoría existentes.
+- Revisar tareas y módulos afectados.
+- Verificar compatibilidad con nombres oficiales,
+  roles, permisos, funciones y contratos.
+- Revisar conflictos con tareas activas de C1/C2.
+- Ejecutar validaciones focalizadas.
+- Registrar un checkpoint de integración.
+- Solicitar autorización para la integración.
+
+Ninguna diferencia de versiones justificará
+descartar automáticamente trabajo de Manuel.
+
+La integración será revisada y controlada.
+No se exige que Manuel abandone sus ramas.
+
+El Guardián de C1/C2 no modifica ni bloquea
+las ramas de Manuel.
