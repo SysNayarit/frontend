@@ -1,0 +1,365 @@
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+} from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { RouterLink } from "@angular/router";
+import { finalize, Subscription } from "rxjs";
+
+import { AuthContextService } from "../../../auth/auth-context.service";
+
+interface Evaluation {
+  id_asignacion: string | null;
+  materia: string | null;
+  docente: string | null;
+  estado: string;
+  apertura_evaluacion: string | null;
+  cierre_evaluacion: string | null;
+}
+
+interface AssistantResponse {
+  estado: "RESUELTA" | "NO_RECONOCIDA";
+  intencion: string | null;
+  respuesta: string;
+  data: {
+    resultados: number;
+    evaluaciones: Evaluation[];
+  } | null;
+}
+
+interface ConversationTurn {
+  question: string;
+  answer: string | null;
+  items: Evaluation[];
+}
+
+@Component({
+  selector: "app-institutional-assistant-page",
+  standalone: true,
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section
+      class="space-y-5 rounded-2xl bg-white p-5 shadow-lg ring-1 ring-black/5 sm:p-7"
+      data-testid="institutional-assistant"
+      aria-labelledby="assistant-title"
+    >
+      <header class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[#a57f2c]">
+            SIGA | Consulta institucional
+          </p>
+          <h2 id="assistant-title"
+              class="siga-title mt-2 text-2xl font-bold text-[#611232]">
+            Asistente institucional
+          </h2>
+          <p class="mt-2 text-sm text-gray-600">
+            Consulta tus propias evaluaciones y obligaciones academicas.
+          </p>
+        </div>
+
+        <button type="button"
+                class="siga-workspace-button"
+                (click)="clear()">
+          Limpiar conversacion
+        </button>
+      </header>
+
+      @if (!authorized()) {
+        <p role="status"
+           class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          Tu contexto actual no permite realizar estas consultas.
+        </p>
+        <a routerLink="/inicio" class="siga-context-link">Volver al inicio</a>
+      } @else {
+
+        <div class="rounded-xl border border-[#e6d194]/60 bg-[#faf7f0] p-4">
+          <p class="font-semibold text-[#611232]">
+            Hola. Como puedo ayudarte?
+          </p>
+          <p class="mt-1 text-sm text-gray-600">
+            Actualmente puedo consultar tus evaluaciones registradas,
+            pendientes y disponibles.
+          </p>
+
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (question of suggestions; track question) {
+              <button
+                type="button"
+                class="siga-workspace-button"
+                [disabled]="pending()"
+                (click)="send(question)"
+              >{{ question }}</button>
+            }
+          </div>
+        </div>
+
+        <div
+          class="max-h-[32rem] space-y-4 overflow-y-auto rounded-xl border border-gray-200 p-4"
+          role="log"
+          aria-label="Conversacion con el asistente"
+          aria-live="polite"
+          [attr.aria-busy]="pending()"
+        >
+          @if (turns().length === 0) {
+            <p class="text-center text-sm text-gray-500">
+              Escribe una pregunta o selecciona una consulta sugerida.
+            </p>
+          }
+
+          @for (turn of turns(); track $index) {
+            <div class="flex justify-end">
+              <article class="max-w-[90%] rounded-xl bg-[#611232] px-4 py-3 text-white">
+                <p class="mb-1 text-xs font-semibold text-[#e6d194]">Tu</p>
+                <p class="break-words text-sm">{{ turn.question }}</p>
+              </article>
+            </div>
+
+            <article class="rounded-xl border border-gray-200 bg-[#f7f7f5] p-4">
+              <p class="mb-2 text-xs font-bold uppercase text-[#611232]">
+                Asistente SIGA
+              </p>
+
+              @if (turn.answer === null) {
+                <p class="text-sm text-gray-600">Consultando SIGA...</p>
+              } @else {
+                <p class="break-words text-sm">{{ turn.answer }}</p>
+
+                @if (turn.items.length > 0) {
+                  <div class="mt-3 grid gap-2">
+                    @for (item of turn.items; track $index) {
+                      <article class="rounded-lg border border-gray-200 bg-white p-3">
+                        <p class="font-semibold text-[#611232]">
+                          {{ item.materia || "Materia no informada" }}
+                        </p>
+                        <p class="mt-1 text-sm text-gray-600">
+                          {{ item.docente || "Docente no informado" }}
+                        </p>
+                        <p class="mt-2 text-xs font-bold text-[#1e5b4f]">
+                          {{ item.estado }}
+                        </p>
+                        @if (item.cierre_evaluacion) {
+                          <p class="mt-1 break-words text-xs text-gray-600">
+                            Cierre: {{ item.cierre_evaluacion }}
+                          </p>
+                        }
+                      </article>
+                    }
+                  </div>
+
+                  <a
+                    routerLink="/academico/mi-contexto"
+                    class="siga-context-link mt-3"
+                  >Abrir mi contexto y evaluaciones</a>
+                }
+              }
+            </article>
+          }
+        </div>
+
+        <form
+          class="space-y-2"
+          (submit)="$event.preventDefault(); send()"
+        >
+          <label for="assistant-message"
+                 class="text-sm font-semibold text-[#611232]">
+            Escribe tu consulta
+          </label>
+
+          <textarea
+            id="assistant-message"
+            data-testid="assistant-message"
+            #message
+            [value]="draft()"
+            (input)="draft.set(message.value)"
+            rows="2"
+            maxlength="300"
+            [disabled]="pending()"
+            class="siga-focus block w-full resize-y rounded-xl border border-gray-300 p-3 text-sm"
+            placeholder="Que materias me faltan por evaluar?"
+          ></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-gray-500">{{ draft().length }}/300</p>
+
+            <button
+              type="submit"
+              data-testid="assistant-send"
+              [disabled]="pending() || !draft().trim()"
+              class="siga-focus rounded-xl bg-[#611232] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {{ pending() ? "Consultando..." : "Enviar consulta" }}
+            </button>
+          </div>
+        </form>
+
+        <p class="text-xs leading-5 text-gray-500">
+          Las respuestas proceden de consultas institucionales autorizadas.
+          Esta conversacion no se almacena de forma persistente en el navegador.
+        </p>
+      }
+    </section>
+  `,
+})
+export class InstitutionalAssistantPageComponent {
+  private readonly http = inject(HttpClient);
+  private readonly context = inject(AuthContextService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly history = signal<ConversationTurn[]>([]);
+  private readonly owner = signal<number | null>(null);
+  private request: Subscription | null = null;
+
+  readonly draft = signal("");
+  readonly pending = signal(false);
+
+  readonly suggestions = [
+    "Cuales son mis evaluaciones?",
+    "Que materias me faltan por evaluar?",
+    "Que profesores debo evaluar?",
+  ];
+
+  private readonly identity = computed(() => {
+    const user = this.context.user();
+
+    return user?.id_persona &&
+      user.permissions.includes("academico.cadete.contexto.ver")
+      ? user.id
+      : null;
+  });
+
+  readonly authorized = computed(() => this.identity() !== null);
+
+  readonly turns = computed(() =>
+    this.authorized() && this.owner() === this.identity()
+      ? this.history()
+      : [],
+  );
+
+  constructor() {
+    effect(() => {
+      const actor = this.identity();
+
+      if (actor !== this.owner()) {
+        this.clear();
+        this.owner.set(actor);
+      }
+    });
+  }
+
+  clear(): void {
+    this.request?.unsubscribe();
+    this.request = null;
+    this.history.set([]);
+    this.draft.set("");
+    this.pending.set(false);
+  }
+
+  send(value: string = this.draft()): void {
+    const actor = this.identity();
+    const message = value.trim();
+
+    if (
+      actor === null ||
+      this.pending() ||
+      !message ||
+      message.length > 300
+    ) return;
+
+    if (this.owner() !== actor) {
+      this.clear();
+      this.owner.set(actor);
+    }
+
+    const revision = this.context.revision;
+
+    this.history.update(items => [
+      ...items.slice(-9),
+      { question: message, answer: null, items: [] },
+    ]);
+
+    this.draft.set("");
+    this.pending.set(true);
+
+    const isCurrent = () =>
+      !this.destroyRef.destroyed &&
+      this.identity() === actor &&
+      this.owner() === actor &&
+      this.context.revision === revision;
+
+    const finish = (answer: string, items: Evaluation[] = []) => {
+      if (!isCurrent()) return;
+
+      this.history.update(turns => {
+        if (!turns.length) return turns;
+
+        return [
+          ...turns.slice(0, -1),
+          { ...turns[turns.length - 1], answer, items },
+        ];
+      });
+    };
+
+    this.request = this.http.post<AssistantResponse>(
+      "/api/asistente/consultar",
+      { mensaje: message },
+    ).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.pending.set(false)),
+    ).subscribe({
+      next: response => {
+        if (
+          !response ||
+          typeof response.respuesta !== "string" ||
+          !["RESUELTA", "NO_RECONOCIDA"].includes(response.estado)
+        ) {
+          finish("La respuesta institucional no esta disponible.");
+          return;
+        }
+
+        finish(
+          response.respuesta,
+          response.estado === "RESUELTA" &&
+            Array.isArray(response.data?.evaluaciones)
+            ? response.data.evaluaciones
+            : [],
+        );
+      },
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse) {
+          switch (error.status) {
+            case 401:
+              finish("Tu sesion institucional ha finalizado.");
+              return;
+            case 403:
+              finish("No tienes permiso para realizar esta consulta.");
+              return;
+            case 419:
+              finish("Tu sesion requiere una nueva autenticacion.");
+              return;
+            case 429:
+              finish("Has realizado demasiadas consultas. Intenta mas tarde.");
+              return;
+            case 503:
+              finish("La consulta institucional no esta disponible.");
+              return;
+          }
+        }
+
+        finish("No fue posible consultar SIGA. Intenta nuevamente.");
+      },
+      complete: () => {
+        // Una respuesta descartada por cambio de sesion no se conserva.
+        if (!isCurrent()) {
+          this.history.set([]);
+        }
+      },
+    });
+  }
+}

@@ -39,6 +39,16 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
 
           Inicio
         </a>
+        @if (hasPermission("academico.cadete.contexto.ver")) {
+          <a
+            routerLink="/asistente"
+            routerLinkActive="siga-context-active"
+            data-testid="assistant-navigation"
+            class="siga-context-link"
+          >
+            Asistente institucional
+          </a>
+        }
         @if (workspace === 'general') {
 
 

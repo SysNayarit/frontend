@@ -1,3 +1,4 @@
+import { institutionalAssistantGuard } from "./auth/permission.guard";
 import { Routes } from "@angular/router";
 import { academicTrainersViewGuard } from "./auth/permission.guard";
 import { AccessStatusPageComponent } from "./auth/access-status-page.component";
@@ -38,6 +39,13 @@ export const routes: Routes = [
     component: AuthenticatedLayoutComponent,
     canActivateChild: [authGuard],
     children: [
+      {
+        path: "asistente",
+        loadComponent: () =>
+          import("./asistente/presentation/pages/institutional-assistant-page.component")
+            .then(m => m.InstitutionalAssistantPageComponent),
+        canActivate: [institutionalAssistantGuard],
+      },
       {
         path: "academico/mis-evaluaciones-docente",
         loadComponent: () =>
