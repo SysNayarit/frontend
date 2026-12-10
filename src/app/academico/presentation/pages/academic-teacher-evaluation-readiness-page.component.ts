@@ -3732,7 +3732,7 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
         latest?.id_horario !== scheduleId ||
         this.result()?.id_horario !== scheduleId ||
         (action === "cancelar"
-          ? this.evaluationView() !== "listado" &&
+          ? this.evaluationView() !== "resultados" &&
             this.evaluationView() !== "seguimiento"
           : this.evaluationView() !== "seguimiento") ||
         !selected ||
