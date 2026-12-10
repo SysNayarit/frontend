@@ -59,6 +59,9 @@ interface EvaluationParticipant {
 interface AdministrativeAssignment {
   id_asignacion: string;
   id_materia_horario: string;
+  id_formador?: string;
+  inicio_actividad?: string;
+  fin_actividad?: string;
   materia: string;
   grupo: string;
   docente: string;
@@ -1004,7 +1007,7 @@ interface AssignmentOptions {
 
           <details data-siga-eva-identity="true" class="rounded-xl border border-gray-200">
     <summary class="cursor-pointer p-3 font-semibold text-[#611232]">
-      Confirmar identidad (crear, autorizar, concluir o cancelar)
+      Confirmar identidad (crear, editar, autorizar, concluir o cancelar)
     </summary>
 
     <div class="space-y-3 border-t p-3">
@@ -1936,6 +1939,111 @@ interface AssignmentOptions {
                 </h3>
 
                 <p>{{ row.docente }} — {{ row.funciones }}</p>
+
+                @if (puedePrepararEdicion(row)) {
+                  <button type="button"
+                    class="siga-workspace-button"
+                    [disabled]="assignmentSaving() || reauthLoading()"
+                    (click)="alternarEdicion(row)">
+                    {{ editingAssignmentId() === row.id_asignacion
+                       ? "Cerrar edición" : "Editar evaluación" }}
+                  </button>
+                }
+
+                @if (editingAssignmentId() === row.id_asignacion) {
+                  <section class="space-y-3 rounded-xl border border-[#611232] bg-gray-50 p-4">
+                    <h4 class="font-bold text-[#611232]">
+                      Editar evaluación programada
+                    </h4>
+                    <p class="text-sm text-gray-700">
+                      {{ row.materia }} — {{ row.grupo }}.
+                      Los cambios requieren autorización institucional.
+                    </p>
+
+                    <div class="grid gap-3 md:grid-cols-2">
+                      <label class="text-sm">
+                        Docente o instructor
+                        <select #editTrainer
+                          class="mt-1 w-full rounded-lg border p-2"
+                          [disabled]="assignmentSaving()">
+                          @for (t of assignmentOptions()?.formadores ?? []; track t.id_formador) {
+                            <option [value]="t.id_formador"
+                              [selected]="t.id_formador === row.id_formador">
+                              {{ t.nombre }}
+                            </option>
+                          }
+                        </select>
+                      </label>
+
+                      <label class="text-sm">
+                        Función desempeñada
+                        <select #editRole
+                          class="mt-1 w-full rounded-lg border p-2"
+                          [disabled]="assignmentSaving()">
+                          <option value="DOCENTE"
+                            [selected]="row.funciones === 'DOCENTE'">Docente</option>
+                          <option value="INSTRUCTOR"
+                            [selected]="row.funciones === 'INSTRUCTOR'">Instructor</option>
+                          <option value="AMBAS"
+                            [selected]="row.funciones === 'AMBAS'">Ambas</option>
+                        </select>
+                      </label>
+
+                      <label class="text-sm">
+                        Inicio de actividad
+                        <input #editStart type="datetime-local"
+                          class="mt-1 w-full rounded-lg border p-2"
+                          [value]="fechaLocalEdicion(row.inicio_actividad)"
+                          [disabled]="assignmentSaving()" />
+                      </label>
+
+                      <label class="text-sm">
+                        Fin de actividad
+                        <input #editEnd type="datetime-local"
+                          class="mt-1 w-full rounded-lg border p-2"
+                          [value]="fechaLocalEdicion(row.fin_actividad)"
+                          [disabled]="assignmentSaving()" />
+                      </label>
+
+                      <label class="text-sm">
+                        Apertura de evaluación
+                        <input #editOpen type="datetime-local"
+                          class="mt-1 w-full rounded-lg border p-2"
+                          [value]="fechaLocalEdicion(row.apertura_evaluacion)"
+                          [disabled]="assignmentSaving()" />
+                      </label>
+
+                      <label class="text-sm">
+                        Cierre de evaluación
+                        <input #editClose type="datetime-local"
+                          class="mt-1 w-full rounded-lg border p-2"
+                          [value]="fechaLocalEdicion(row.cierre_evaluacion)"
+                          [disabled]="assignmentSaving()" />
+                      </label>
+                    </div>
+
+                    <label class="block text-sm">
+                      Motivo institucional
+                      <textarea #editReason rows="2"
+                        minlength="3" maxlength="1000"
+                        class="mt-1 w-full rounded-lg border p-2"
+                        [disabled]="assignmentSaving()"
+                        placeholder="Motivo documentado del cambio"></textarea>
+                    </label>
+
+                    <button type="button"
+                      class="rounded-lg bg-[#611232] px-4 py-2 font-semibold text-white disabled:opacity-50"
+                      [disabled]="assignmentSaving() || reauthLoading()"
+                      (click)="solicitarEdicion(
+                        row, editTrainer.value, editRole.value,
+                        editStart.value, editEnd.value,
+                        editOpen.value, editClose.value,
+                        editReason.value
+                      )">
+                      Revisar cambios y confirmar identidad
+                    </button>
+                  </section>
+                }
 
                 <p class="text-sm">
                   Estado: {{ evaluationPhase(row) }} |
@@ -3570,6 +3678,271 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
   }
 
 
+  // SIGA-C1 | GEST-EVA-10-R01
+  readonly editingAssignmentId = signal("");
+
+  puedePrepararEdicion(row: AdministrativeAssignment): boolean {
+    const report = this.assignmentOptions();
+    return row.estado === "PROGRAMADA" &&
+      !!report &&
+      report.id_horario === this.idHorario().trim() &&
+      typeof row.id_formador === "string" &&
+      report.formadores.some(t => t.id_formador === row.id_formador) &&
+      typeof row.inicio_actividad === "string" &&
+      typeof row.fin_actividad === "string" &&
+      !(typeof row.evaluados === "number" && row.evaluados > 0);
+  }
+
+  alternarEdicion(row: AdministrativeAssignment): void {
+    if (this.assignmentSaving() || this.pendingAdministration()) return;
+    this.editingAssignmentId.set(
+      this.editingAssignmentId() === row.id_asignacion
+        ? "" : row.id_asignacion
+    );
+    this.administrationError.set("");
+    this.administrationMessage.set("");
+  }
+
+  fechaLocalEdicion(value: string | undefined): string {
+    if (!value) return "";
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return [
+      date.getFullYear(),
+      pad(date.getMonth() + 1),
+      pad(date.getDate())
+    ].join("-") + "T" + [
+      pad(date.getHours()),
+      pad(date.getMinutes())
+    ].join(":");
+  }
+
+  solicitarEdicion(
+    row: AdministrativeAssignment,
+    trainerId: string,
+    functionRole: string,
+    startValue: string,
+    endValue: string,
+    openValue: string,
+    closeValue: string,
+    reasonValue: string
+  ): void {
+    if (
+      this.assignmentSaving() ||
+      this.reauthLoading() ||
+      this.pendingAdministration() ||
+      this.editingAssignmentId() !== row.id_asignacion ||
+      this.evaluationView() !== "seguimiento" ||
+      !this.puedePrepararEdicion(row)
+    ) return;
+
+    this.administrationError.set("");
+    this.administrationMessage.set("");
+
+    const options = this.assignmentOptions();
+    const current = options?.asignaciones.find(
+      item => item.id_asignacion === row.id_asignacion
+    );
+
+    if (!options || !current ||
+        current.id_formador !== row.id_formador) {
+      this.administrationError.set(
+        "El registro cambió. Actualiza el seguimiento."
+      );
+      return;
+    }
+
+    if (!options.formadores.some(t => t.id_formador === trainerId) ||
+        !["DOCENTE", "INSTRUCTOR", "AMBAS"].includes(functionRole)) {
+      this.administrationError.set(
+        "Selecciona un docente y una función válidos."
+      );
+      return;
+    }
+
+    const start = this.toApiTimestamp(startValue);
+    const end = this.toApiTimestamp(endValue);
+    const open = this.toApiTimestamp(openValue);
+    const close = this.toApiTimestamp(closeValue);
+    const reason = reasonValue.trim();
+
+    if (
+      !start || !end || !open || !close ||
+      Date.parse(end) < Date.parse(start) ||
+      Date.parse(open) < Date.parse(end) ||
+      Date.parse(close) <= Date.parse(open) ||
+      Date.parse(open) <= Date.now()
+    ) {
+      this.administrationError.set(
+        "Las fechas son inválidas o la apertura no es futura."
+      );
+      return;
+    }
+
+    if (reason.length < 3 || reason.length > 1000) {
+      this.administrationError.set(
+        "Captura un motivo institucional de 3 a 1000 caracteres."
+      );
+      return;
+    }
+
+    if (!window.confirm(
+      "¿Modificar la evaluación de " + row.materia +
+      " para el grupo " + row.grupo + "?"
+    )) return;
+
+    const scheduleId = options.id_horario;
+    const assignmentId = row.id_asignacion;
+    const payload = {
+      id_formador: trainerId,
+      funciones: functionRole,
+      inicio_actividad: start,
+      fin_actividad: end,
+      apertura_evaluacion: open,
+      cierre_evaluacion: close,
+      motivo: reason
+    };
+
+    this.assignmentSaving.set(true);
+    this.administrationMessage.set(
+      "Confirma tu identidad antes de guardar."
+    );
+    this.reauthMessage.set("");
+
+    this.pendingAdministration.set(() => {
+      const latest = this.assignmentOptions();
+      const selected = latest?.asignaciones.find(
+        item => item.id_asignacion === assignmentId
+      );
+
+      if (
+        this.evaluationView() !== "seguimiento" ||
+        this.idHorario().trim() !== scheduleId ||
+        latest?.id_horario !== scheduleId ||
+        this.editingAssignmentId() !== assignmentId ||
+        !selected ||
+        selected.estado !== "PROGRAMADA" ||
+        selected.id_formador !== row.id_formador
+      ) {
+        this.assignmentSaving.set(false);
+        this.administrationMessage.set("");
+        this.administrationError.set(
+          "El contexto cambió. Actualiza antes de editar."
+        );
+        return;
+      }
+
+      this.administrationMessage.set(
+        "Guardando modificación institucional..."
+      );
+
+      this.http.patch<{
+        data: { id_asignacion: string; estado: string };
+      }>(
+        "/api/academico/evaluacion-docente/asignaciones/" +
+          assignmentId + "/editar",
+        payload
+      ).pipe(takeUntilDestroyed(this.destroyRef))
+       .subscribe({
+         next: response => {
+           if (
+             response?.data?.id_asignacion !== assignmentId ||
+             response.data.estado !== "PROGRAMADA"
+           ) {
+             this.assignmentSaving.set(false);
+             this.administrationMessage.set("");
+             this.administrationError.set(
+               "Respuesta inesperada. No repitas la edición sin revisar."
+             );
+             return;
+           }
+
+           this.http.get<{ data: AssignmentOptions }>(
+             "/api/academico/evaluacion-docente/asignaciones/opciones",
+             { params: { id_horario: scheduleId } }
+           ).pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: checked => {
+                const updated = checked?.data?.asignaciones?.find(
+                  item => item.id_asignacion === assignmentId
+                );
+
+                const verified = !!updated &&
+                  updated.estado === "PROGRAMADA" &&
+                  updated.id_formador === payload.id_formador &&
+                  updated.funciones === payload.funciones &&
+                  Date.parse(updated.inicio_actividad ?? "") === Date.parse(start) &&
+                  Date.parse(updated.fin_actividad ?? "") === Date.parse(end) &&
+                  Date.parse(updated.apertura_evaluacion) === Date.parse(open) &&
+                  Date.parse(updated.cierre_evaluacion) === Date.parse(close);
+
+                this.assignmentSaving.set(false);
+                this.administrationMessage.set("");
+
+                if (
+                  checked?.data?.id_horario === scheduleId &&
+                  Array.isArray(checked.data.asignaciones)
+                ) {
+                  this.assignmentOptions.set(checked.data);
+                }
+
+                if (verified) {
+                  this.editingAssignmentId.set("");
+                  this.administrationMessage.set(
+                    "Evaluación editada y verificada."
+                  );
+                  this.loadInstitutionalEvaluations();
+                } else {
+                  this.administrationError.set(
+                    "Edición no verificada. Consulta el listado antes de repetir."
+                  );
+                }
+              },
+              error: () => {
+                this.assignmentSaving.set(false);
+                this.administrationMessage.set("");
+                this.administrationError.set(
+                  "No se pudo verificar el guardado. No repitas sin revisar."
+                );
+              }
+            });
+         },
+         error: (error: HttpErrorResponse) => {
+           this.assignmentSaving.set(false);
+           this.administrationMessage.set("");
+           const errors = error.error?.errors;
+           const details = errors && typeof errors === "object"
+             ? Object.values(errors).flat()
+                 .filter(item => typeof item === "string")
+                 .join(" ")
+             : "";
+
+           this.administrationError.set(
+             error.status === 503
+               ? "La edición institucional aún no está instalada."
+               : error.status === 423
+                 ? "La confirmación de identidad venció."
+                 : error.status === 403
+                   ? "No tienes permiso para editar esta evaluación."
+                   : error.status === 422
+                     ? details || "El servidor rechazó la modificación."
+                     : "Edición no confirmada. HTTP " + error.status +
+                       ". Revisa el seguimiento antes de repetir."
+           );
+         }
+       });
+    });
+
+    if (!this.openEvaluationIdentity()) {
+      this.pendingAdministration.set(null);
+      this.assignmentSaving.set(false);
+      this.administrationMessage.set("");
+      this.administrationError.set(
+        "No se encontró el panel de confirmación de identidad."
+      );
+    }
+  }
   readonly administrationError = signal("");
   readonly administrationMessage = signal("");
 
