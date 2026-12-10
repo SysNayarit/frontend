@@ -226,9 +226,10 @@ interface CadetEvaluationsData {
         }
 
         <p class="text-xs text-gray-600">
-          Esta consulta es informativa. El envío de evaluaciones
-          permanecerá deshabilitado hasta completar su autorización
-          y el registro institucional de respuestas.
+          Las evaluaciones solo pueden enviarse cuando estén
+          disponibles y dentro del periodo institucional autorizado.
+          El servidor verifica los requisitos antes de registrar
+          cada respuesta.
         </p>
       </section>
 
