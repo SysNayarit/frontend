@@ -184,7 +184,34 @@ export class AcademicTrainerEvaluationPageComponent {
       "/api/academico/evaluacion-docente/mis-grupos"
     ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
-        this.assignments.set(response.data.asignaciones);
+        const rows = response?.data?.asignaciones;
+
+        const valid = Array.isArray(rows) &&
+          rows.every((row: TrainerAssignment) =>
+            row !== null &&
+            typeof row.id_asignacion === "string" &&
+            typeof row.materia === "string" &&
+            typeof row.grupo === "string" &&
+            typeof row.funciones === "string" &&
+            typeof row.estado === "string" &&
+            typeof row.concluida === "boolean" &&
+            Number.isInteger(row.cadetes) &&
+            Number.isInteger(row.evaluados) &&
+            Number.isInteger(row.faltantes) &&
+            row.cadetes >= 0 &&
+            row.evaluados >= 0 &&
+            row.faltantes >= 0
+          );
+
+        if (!valid) {
+          this.assignments.set([]);
+          this.error.set(
+            "La consulta institucional devolvió información docente inválida."
+          );
+        } else {
+          this.assignments.set(rows);
+        }
+
         this.loading.set(false);
       },
       error: (error: HttpErrorResponse) => {
