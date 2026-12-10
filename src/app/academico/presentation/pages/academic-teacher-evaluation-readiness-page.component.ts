@@ -3731,7 +3731,10 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
         this.idHorario().trim() !== scheduleId ||
         latest?.id_horario !== scheduleId ||
         this.result()?.id_horario !== scheduleId ||
-        this.evaluationView() !== "seguimiento" ||
+        (action === "cancelar"
+          ? this.evaluationView() !== "listado" &&
+            this.evaluationView() !== "seguimiento"
+          : this.evaluationView() !== "seguimiento") ||
         !selected ||
         (action === "autorizar" && !selected.autorizable) ||
         (action === "concluir" && !selected.concluible) ||
