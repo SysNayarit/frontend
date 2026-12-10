@@ -1943,6 +1943,25 @@ interface AssignmentOptions {
                   {{ row.concluida ? "Confirmada" : "Pendiente" }}
                 </p>
 
+                @if (
+                  row.estado === "PROGRAMADA" &&
+                  evaluationPhase(row) ===
+                    "Programada · plazo de autorización vencido"
+                ) {
+                  <p
+                    class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+                    role="status"
+                    data-testid="evaluation-expired-authorization">
+                    El plazo de autorización ya venció. Esta asignación
+                    no puede autorizarse con las fechas actuales.
+                    Solicita la revisión administrativa y, cuando
+                    corresponda, su cancelación institucional.
+                    Después podrá registrarse una nueva asignación
+                    con fechas válidas y las autorizaciones requeridas.
+                    No se modifica el registro histórico.
+                  </p>
+                }
+
                 <p class="text-sm">
                   Apertura: {{ formatEvaluationDate(row.apertura_evaluacion) }}
                   |
