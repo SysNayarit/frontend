@@ -57,6 +57,7 @@ interface EvaluationParticipant {
 }
 
 interface AdministrativeAssignment {
+  id_horario?: string;
   id_asignacion: string;
   id_materia_horario: string;
   id_formador?: string;
@@ -776,6 +777,7 @@ interface AssignmentOptions {
       <th scope="col" class="p-3">Faltantes</th>
       <th scope="col" class="p-3">Avance</th>
       <th scope="col" class="p-3">Estado</th>
+      <th scope="col" class="min-w-48 p-3">Acciones</th>
     </tr>
 
   </thead>
@@ -953,12 +955,91 @@ interface AssignmentOptions {
 
         </td>
 
+        <td class="min-w-48 p-3">
+          @if (row.id_horario) {
+            <details class="rounded-lg border border-gray-200 p-2">
+              <summary class="cursor-pointer font-semibold text-[#611232]">
+                Acciones
+              </summary>
+
+              <div class="mt-3 flex flex-col items-start gap-2">
+
+                <button type="button"
+                  class="siga-workspace-button"
+                  [disabled]="institutionalLoading() || assignmentSaving()"
+                  (click)="abrirAccionListado(row, 'seguimiento')">
+                  Ver seguimiento
+                </button>
+
+                @if (row.estado === "PROGRAMADA" &&
+                     !(typeof row.evaluados === "number" &&
+                       row.evaluados > 0)) {
+                  <button type="button"
+                    class="siga-workspace-button"
+                    [disabled]="institutionalLoading() || assignmentSaving()"
+                    (click)="abrirAccionListado(row, 'editar')">
+                    Editar / Reprogramar
+                  </button>
+                }
+
+                @if (row.autorizable === true) {
+                  <button type="button"
+                    class="siga-workspace-button"
+                    [disabled]="institutionalLoading() || assignmentSaving()"
+                    (click)="abrirAccionListado(row, 'autorizar')">
+                    Gestionar autorización
+                  </button>
+                }
+
+                @if (row.concluible === true) {
+                  <button type="button"
+                    class="siga-workspace-button"
+                    [disabled]="institutionalLoading() || assignmentSaving()"
+                    (click)="abrirAccionListado(row, 'concluir')">
+                    Gestionar conclusión
+                  </button>
+                }
+
+                @if (
+                  (row.estado === "PROGRAMADA" ||
+                   row.estado === "AUTORIZADA") &&
+                  row.evaluados === 0
+                ) {
+                  <button type="button"
+                    class="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-800"
+                    [disabled]="institutionalLoading() || assignmentSaving()"
+                    (click)="abrirAccionListado(row, 'cancelar')">
+                    Gestionar cancelación
+                  </button>
+                }
+
+                <button type="button"
+                  class="siga-workspace-button"
+                  [disabled]="institutionalLoading() || assignmentSaving()"
+                  (click)="loadInstitutionalEvaluations()">
+                  Actualizar información
+                </button>
+
+                <p class="text-xs text-gray-600">
+                  Cada operación se valida en Seguimiento.
+                  No se eliminan evaluaciones ni respuestas.
+                </p>
+
+              </div>
+            </details>
+          } @else {
+            <span class="text-xs text-gray-600">
+              Horario no disponible para gestión.
+            </span>
+          }
+        </td>
+
       </tr>
 
     } @empty {
 
       <tr>
-        <td colspan="8" class="p-6 text-center">
+        <td colspan="9" class="p-6 text-center">
 
           <p class="font-semibold text-gray-700">
             No hay evaluaciones registradas.
@@ -1950,7 +2031,7 @@ interface AssignmentOptions {
                   </button>
                 }
 
-                @if (editingAssignmentId() === row.id_asignacion) {
+                @if (editingAssignmentId() === row.id_asignacion && puedePrepararEdicion(row)) {
                   <section class="space-y-3 rounded-xl border border-[#611232] bg-gray-50 p-4">
                     <h4 class="font-bold text-[#611232]">
                       Editar evaluación programada
@@ -2367,6 +2448,53 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
       grupo: "",
       estado: "",
     });
+  }
+
+  // SIGA-C1 | GEST-EVA-ACC-01
+  // Seleccion exacta del registro del concentrado.
+  readonly listingTargetId = signal("");
+
+  abrirAccionListado(
+    row: AdministrativeAssignment,
+    accion: "seguimiento" | "editar" |
+      "autorizar" | "concluir" | "cancelar"
+  ): void {
+    if (
+      !row.id_horario ||
+      this.institutionalLoading() ||
+      this.assignmentSaving() ||
+      this.loading() ||
+      this.optionsLoading() ||
+      this.reauthLoading() ||
+      this.pendingAdministration() ||
+      this.creationFlow() !== "idle"
+    ) return;
+
+    const horario = row.id_horario;
+    const idAsignacion = row.id_asignacion;
+
+    this.selectEvaluationSchedule(horario);
+
+    if (this.idHorario() !== horario) return;
+
+    this.evaluationView.set("seguimiento");
+    this.listingTargetId.set(idAsignacion);
+    this.editingAssignmentId.set(
+      accion === "editar" ? idAsignacion : ""
+    );
+
+    this.administrationError.set("");
+    this.administrationMessage.set(
+      accion === "editar"
+        ? "Revisa la edición y confirma tu identidad."
+        : accion === "autorizar"
+          ? "Utiliza Autorizar si el servidor habilita la operación."
+          : accion === "concluir"
+            ? "Utiliza Concluir con referencia documental válida."
+            : accion === "cancelar"
+              ? "Utiliza Cancelar y registra el motivo institucional."
+              : "Consulta el avance de esta evaluación."
+    );
   }
 
   readonly filteredInstitutionalAssignments = computed(() => {
@@ -4229,6 +4357,7 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
   }
 
   clearEvaluationFilters(): void {
+    this.listingTargetId.set("");
     this.evaluationSearch.set("");
     this.managementFilter.set("all");
     this.participantFilter.set("all");
@@ -4299,7 +4428,10 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
 
     const terms = query.split(/\s+/).filter(Boolean);
 
+    const target = this.listingTargetId();
+
     const rows = report.asignaciones.filter(row => {
+      if (target && row.id_asignacion !== target) return false;
       if (terms.length === 0) return true;
 
       const searchable = this.normalizeEvaluationSearch(
