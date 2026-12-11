@@ -64,3 +64,57 @@ Frontend: 068135f0fc94601163f9edc6100ce22290b6be5e
 
 Los commits nuevos de esta actualización se
 identificarán mediante el historial Git publicado.
+
+## CID-SIGA-20261210-001
+
+**Fecha:** 2026-12-10
+**Contrato:** CID-SIGA v1.2
+**Acuerdo:** Artículo 15. Funcionalidad real, completa y verificable.
+**Responsable de integración:** SIGA-C2.
+**Aplicación:** SIGA-C1, SIGA-C2 y asistentes de IA.
+**Estado:** aprobado; vigente al publicarse en main de ambos repositorios.
+
+### Decisiones
+
+- Prohibir simulaciones como sustituto de funcionalidades reales.
+- Exigir integración completa de los componentes solicitados.
+- Exigir modelos IA, reconocimiento y síntesis de voz reales.
+- Validar mediante servicios y dependencias institucionales reales.
+- Automatizar las comprobaciones técnicamente posibles.
+- No confundir compilación o publicación con operación integral.
+- Conservar los artículos 1 a 14.
+- Mantener las publicaciones pequeñas y frecuentes.
+- Respetar las condiciones de colaboración del artículo 14.
+- Completar las funcionalidades pendientes de módulos anteriores.
+
+### Criterio de aceptación
+
+Funcionamiento real demostrado para cada funcionalidad
+solicitada, con evidencia verificable y sin sustituir
+servicios operativos mediante simulaciones.
+
+### Aplicación inmediata al asistente institucional
+
+El conector de IA y la interfaz ya publicados constituyen
+avances de implementación. No acreditan todavía un
+asistente integralmente operativo.
+
+Permanecen pendientes la instalación y validación del
+modelo real, las consultas institucionales integradas,
+el reconocimiento y la síntesis de voz y las comprobaciones
+de aceptación funcional correspondientes.
+
+### Versiones de partida
+
+Backend: bc67098559e989d7a7b0b43c6076649b52c8b265
+Frontend: 07132d25ed07b21e3f183c0e68c2a7c78b7378e9
+
+### Documentos actualizados
+
+- AGENTS.md
+- CONTRATO_DESARROLLO.md
+- ASIGNACION_TRABAJOS.md
+- CHECKPOINTS.md
+
+Los commits de publicación se identificarán en el
+historial oficial de GitHub.

@@ -1,10 +1,11 @@
-# CID-SIGA v1.1
+# CID-SIGA v1.2
 ## Contrato Institucional de Desarrollo SIGA
 
 **Aprobación:** 2026-12-08
+**Actualización v1.2:** 2026-12-10
 **Aplicación:** SIGA-C1, SIGA-C2 y asistentes de IA.
 **Checkpoint inicial:** CID-SIGA-20261208-001
-**Checkpoint vigente:** CID-SIGA-20261208-002
+**Checkpoint vigente:** CID-SIGA-20261210-001
 
 ### Artículo 1. Fuente oficial
 Los repositorios oficiales son Gardurom/Backend y
@@ -146,3 +147,88 @@ No se exige que Manuel abandone sus ramas.
 
 El Guardián de C1/C2 no modifica ni bloquea
 las ramas de Manuel.
+
+### Artículo 15. Funcionalidad real, completa y verificable
+
+**15.1. Obligatoriedad**
+
+Todo módulo, servicio, componente, integración o funcionalidad solicitada para SIGA deberá implementarse de manera real, completa, operativa y verificable, conforme a los requisitos institucionales autorizados.
+
+**15.2. Prohibición de simulaciones funcionales**
+
+No se admitirán simulaciones, interfaces ficticias, respuestas prefabricadas, servicios sustitutos, funcionalidades aparentes ni datos inventados como reemplazo de los componentes reales solicitados.
+
+Las funcionalidades deberán ejecutar efectivamente las operaciones para las cuales fueron desarrolladas.
+
+**15.3. Integración completa**
+
+Cada funcionalidad deberá contar con todos los componentes necesarios para su operación, incluyendo, cuando corresponda:
+
+- Interfaz de usuario.
+- Backend y servicios institucionales.
+- Base de datos y persistencia.
+- Autenticación y autorización.
+- Validaciones y reglas de negocio.
+- Integraciones y dependencias operativas.
+- Manejo de errores.
+- Seguridad y protección de información.
+
+**15.4. Inteligencia artificial y voz**
+
+Cuando una funcionalidad requiera inteligencia artificial, deberá utilizar un modelo real y operativo.
+
+El reconocimiento de voz deberá convertir efectivamente audio en texto. La síntesis de voz deberá generar y reproducir audio inteligible.
+
+No se considerará implementada una capacidad de inteligencia artificial o voz mediante respuestas fijas, transcripciones predeterminadas o controles visuales sin funcionamiento real.
+
+**15.5. Validación funcional obligatoria**
+
+La aceptación de una funcionalidad requerirá evidencia de su ejecución real, utilizando los servicios, componentes, permisos y dependencias institucionales correspondientes.
+
+Las pruebas funcionales no deberán sustituir los servicios reales mediante simulaciones, mocks, stubs o respuestas artificiales.
+
+Las pruebas unitarias de lógica, sintaxis y compilación podrán utilizarse como controles técnicos complementarios, pero no constituirán evidencia suficiente de funcionamiento integral.
+
+Las pruebas sobre la base institucional deberán realizarse de manera controlada, con autorización, protección de los datos existentes y reversión cuando corresponda.
+
+**15.6. Automatización de comprobaciones**
+
+Los asistentes deberán proporcionar procedimientos automatizados de instalación, integración y validación.
+
+No trasladarán al usuario actividades técnicas que puedan comprobarse mediante código, comandos, pruebas automatizadas o herramientas disponibles.
+
+Cuando una comprobación requiera necesariamente hardware físico o intervención humana, deberá justificarse expresamente y no sustituirse mediante una simulación.
+
+**15.7. Transparencia del avance**
+
+Se distinguirá obligatoriamente entre los estados:
+
+- Implementado.
+- Validado técnicamente.
+- Publicado.
+- Validado funcionalmente.
+- Operativo integralmente.
+- Pendiente.
+- Bloqueado.
+
+La existencia de código, una compilación exitosa o una publicación en GitHub no demuestra por sí sola que una funcionalidad esté operativa.
+
+**15.8. Publicaciones incrementales**
+
+Se conservará la obligación de publicar incrementos pequeños, frecuentes y verificados, conforme a los artículos 5 y 12.
+
+Una publicación parcial no deberá presentarse como la conclusión de un módulo completo.
+
+**15.9. Responsabilidad de los asistentes de IA**
+
+Los asistentes deberán identificar y completar los componentes faltantes, respetar los contratos existentes, evitar diagnósticos redundantes y comunicar expresamente cualquier limitación, dependencia o requisito pendiente.
+
+No deberán declarar como terminado un trabajo cuyo funcionamiento real no haya sido comprobado.
+
+**15.10. Aplicación institucional**
+
+Este artículo será obligatorio para SIGA-C1, SIGA-C2 y los asistentes de inteligencia artificial que intervengan en su desarrollo.
+
+Su aplicación a las integraciones de colaboradores independientes respetará las disposiciones del artículo 14.
+
+Los módulos desarrollados anteriormente deberán ajustarse progresivamente a estos criterios, conservando el trabajo validado y completando las funcionalidades pendientes.

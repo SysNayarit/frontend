@@ -1,7 +1,7 @@
 # SIGA | Registro Institucional de Asignaciones
 
-**Contrato:** CID-SIGA v1.1
-**Checkpoint:** CID-SIGA-20261208-002
+**Contrato:** CID-SIGA v1.2
+**Checkpoint:** CID-SIGA-20261210-001
 **Estado documental:** aprobado; vigente al publicarse en main.
 **Equipos:** SIGA-C1 y SIGA-C2.
 
@@ -17,6 +17,10 @@
 - Una nueva tarea requiere alineación previa.
 - Los incrementos verificados se publican frecuentemente.
 - Todo acuerdo relevante requiere checkpoint institucional.
+- Toda tarea aplicará el artículo 15 del CID-SIGA v1.2.
+- No se aceptarán funcionalidades simuladas.
+- El cierre funcional exige evidencia de operación real.
+- Una publicación parcial no equivale a módulo concluido.
 
 ## 2. Responsabilidades de SIGA-C2
 
