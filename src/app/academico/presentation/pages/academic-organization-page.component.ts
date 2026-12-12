@@ -2,6 +2,7 @@ import { AcademicOrganizationNavigationComponent } from "../components/academic-
 import { HttpClient } from "@angular/common/http";
 import { AuthService } from "../../../auth/auth.service";
 import { Component, inject, OnInit, signal } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 import { firstValueFrom, forkJoin, switchMap } from "rxjs";
 
 type AcademicRow = Record<string, string | number | boolean | null>;
@@ -164,6 +165,7 @@ interface SigaPersonasExcelPreview {
   template: `
     <main class="space-y-6">
         <app-academic-organization-navigation />
+      @if (!cadetPageMode) {
       <header class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
         <p class="text-xs font-semibold uppercase tracking-widest text-[#9b2247]">
           Administración académica
@@ -185,7 +187,102 @@ interface SigaPersonasExcelPreview {
         </button>
       </header>
 
-      <section
+      }
+
+      @if (cadetPageMode) {
+        <section class="space-y-4 rounded-2xl border bg-white p-5"
+          data-testid="siga-cadetes-individual">
+          <h1 class="text-2xl font-bold text-[#611232]">
+            Gestión de Cadetes
+          </h1>
+          <h2 class="text-lg font-semibold">Agregar cadete</h2>
+          <p class="text-sm text-gray-600">
+            Captura individual. El guardado institucional se habilitará
+            al integrar la operación de alta con Personas, Participantes,
+            Incorporaciones y Usuarios.
+          </p>
+
+          <div class="grid gap-3 md:grid-cols-2">
+            <label class="text-sm">Nombres *
+              <input #cadetNombres class="mt-1 w-full rounded-lg border p-2"
+                autocomplete="off" maxlength="150" />
+            </label>
+            <label class="text-sm">Apellido paterno *
+              <input #cadetPaterno class="mt-1 w-full rounded-lg border p-2"
+                autocomplete="off" maxlength="100" />
+            </label>
+            <label class="text-sm">Apellido materno
+              <input #cadetMaterno class="mt-1 w-full rounded-lg border p-2"
+                autocomplete="off" maxlength="100" />
+            </label>
+            <label class="text-sm">RFC *
+              <input #cadetRfc class="mt-1 w-full rounded-lg border p-2"
+                autocomplete="off" maxlength="13" />
+            </label>
+            <label class="text-sm">Matrícula institucional *
+              <input #cadetMatricula class="mt-1 w-full rounded-lg border p-2"
+                autocomplete="off" maxlength="80" />
+            </label>
+            <label class="text-sm">Generación *
+              <select #cadetCohorte class="mt-1 w-full rounded-lg border p-2">
+                <option value="">Seleccionar generación</option>
+                @for (c of result("cohortes")?.data ?? []; track $index) {
+                  <option [value]="c['id_cohorte']">
+                    {{ c['tipo'] }} {{ c['numero'] }} — {{ c['anio'] }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="text-sm">Grupo *
+              <select #cadetGrupo class="mt-1 w-full rounded-lg border p-2">
+                <option value="">Seleccionar grupo</option>
+                @for (g of result("grupos")?.data ?? []; track $index) {
+                  <option [value]="g['id_grupo']">
+                    {{ g['codigo'] }}
+                  </option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <button type="button"
+            class="rounded-lg border border-[#611232] px-4 py-2 font-semibold text-[#611232]"
+            (click)="validarCapturaCadete(
+              cadetNombres.value,
+              cadetPaterno.value,
+              cadetMaterno.value,
+              cadetRfc.value,
+              cadetCohorte.value,
+              cadetGrupo.value,
+              cadetMatricula.value
+            )">
+            Validar captura individual
+          </button>
+
+          @if (cadetIndividualMessage()) {
+            <p role="status" class="rounded-lg bg-gray-50 p-3 text-sm">
+              {{ cadetIndividualMessage() }}
+            </p>
+          }
+        </section>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button"
+            data-testid="siga-cadetes-excel-button"
+            class="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800"
+            [attr.aria-expanded]="cadetExcelVisible()"
+            (click)="cadetExcelVisible.set(!cadetExcelVisible())">
+            {{ cadetExcelVisible()
+              ? "Cerrar carga masiva"
+              : "Agregar cadetes masivamente desde Excel" }}
+          </button>
+          <p class="text-sm text-gray-600">
+            Carga masiva con validación y confirmación institucional.
+          </p>
+        </div>
+      }
+
+      @if (cadetPageMode && cadetExcelVisible()) {      <section
         data-testid="siga-cadet-excel-import"
         class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5"
       >
@@ -441,6 +538,9 @@ interface SigaPersonasExcelPreview {
         }
       </section>
 
+      }
+
+      @if (!cadetPageMode) {
       @if (loading()) {
         <p role="status" class="rounded-xl bg-white p-4">
           Consultando información académica...
@@ -500,6 +600,7 @@ interface SigaPersonasExcelPreview {
           </section>
         }
       }
+      }
               <!-- SIGA_PRECHECK_USABILIDAD_V1 -->
 
           <!-- SIGA_ACAD_CONFIG_V1 -->
@@ -507,6 +608,33 @@ interface SigaPersonasExcelPreview {
   `,
 })
 export class AcademicOrganizationPageComponent implements OnInit {
+  readonly cadetPageMode = inject(ActivatedRoute).snapshot.data["cadetPage"] === true;
+  readonly cadetExcelVisible = signal(false);
+  readonly cadetIndividualMessage = signal("");
+
+  validarCapturaCadete(
+    nombres: string,
+    paterno: string,
+    materno: string,
+    rfc: string,
+    cohorte: string,
+    grupo: string,
+    matricula: string
+  ): void {
+    const ok =
+      nombres.trim().length > 0 &&
+      paterno.trim().length > 0 &&
+      rfc.trim().length > 0 &&
+      cohorte.trim().length > 0 &&
+      grupo.trim().length > 0 &&
+      matricula.trim().length > 0;
+
+    this.cadetIndividualMessage.set(
+      ok
+        ? "Captura preliminar completa. El registro individual aún requiere integración con el Backend institucional; ningún cadete fue creado."
+        : "Completa nombres, apellido paterno, RFC, generación, grupo y matrícula institucional."
+    );
+  }
 
   readonly cadetPreflightLoading = signal(false);
   readonly cadetPreflight = signal<

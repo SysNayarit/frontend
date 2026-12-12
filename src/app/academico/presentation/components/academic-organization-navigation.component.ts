@@ -11,7 +11,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
       aria-label="Submenú de Organización Académica"
       class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5"
     >
-      <div class="grid gap-2 sm:grid-cols-2">
+      <div class="grid gap-2 sm:grid-cols-3">
         <a
           routerLink="/academico/organizacion"
           routerLinkActive="!bg-[#611232] !text-white shadow-sm ring-2 ring-[#a57f2c]"
@@ -22,6 +22,14 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
           Organización Académica
         </a>
 
+        <a
+          routerLink="/academico/organizacion/cadetes"
+          routerLinkActive="!bg-[#611232] !text-white shadow-sm ring-2 ring-[#a57f2c]"
+          class="siga-focus rounded-xl border border-[#a57f2c]/25 px-4 py-3 text-center text-sm font-semibold text-[#611232]"
+          data-testid="academic-cadets-submenu"
+        >
+          Cadetes
+        </a>
         <a
           routerLink="/academico/organizacion/horarios"
           routerLinkActive="!bg-[#611232] !text-white shadow-sm ring-2 ring-[#a57f2c]"

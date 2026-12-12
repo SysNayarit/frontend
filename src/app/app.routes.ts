@@ -149,6 +149,14 @@ export const routes: Routes = [
         canActivate: [academicOrganizationViewGuard],
       },
       {
+        path: "academico/organizacion/cadetes",
+        loadComponent: () =>
+          import("./academico/presentation/pages/academic-organization-page.component")
+            .then(m => m.AcademicOrganizationPageComponent),
+        canActivate: [academicOrganizationViewGuard],
+        data: { cadetPage: true },
+      },
+      {
         path: "academico/organizacion",
         loadComponent: () =>
           import("./academico/presentation/pages/academic-organization-page.component").then(
