@@ -1,3 +1,4 @@
+import { authGuard } from "./auth.guard";
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject } from "@angular/core";
 import { CanActivateFn, Router } from "@angular/router";
@@ -45,4 +46,4 @@ export const academicTrainersViewGuard = permissionGuard("academico.formadores.v
 export const credentialQrValidateGuard = permissionGuard("credenciales.validar");
 export const credentialManagementGuard = permissionGuard("credenciales.emitir", "personas.ver");
 
-export const institutionalAssistantGuard = permissionGuard("academico.cadete.contexto.ver");
+export const institutionalAssistantGuard = authGuard;

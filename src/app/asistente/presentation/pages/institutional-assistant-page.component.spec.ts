@@ -107,16 +107,15 @@ describe("InstitutionalAssistantPageComponent", () => {
     expect(component.turns()).toEqual([]);
   });
 
-  it("does not submit without the required permission", () => {
+  it("allows chat while the backend enforces academic permissions", () => {
     user.set({ ...actor, permissions: [] });
-
     fixture.detectChanges();
-
     component.send("Mis evaluaciones");
-
-    http.expectNone("/api/asistente/consultar");
-
-    expect(component.authorized()).toBe(false);
+    http.expectOne("/api/asistente/consultar").flush(
+      {}, { status: 403, statusText: "Forbidden" }
+    );
+    expect(component.authorized()).toBe(true);
+    expect(component.turns()[0].answer).toContain("No tienes permiso");
   });
 
   it("reports unavailable institutional data without inventing results", () => {
