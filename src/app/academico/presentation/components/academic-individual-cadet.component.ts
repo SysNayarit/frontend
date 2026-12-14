@@ -1,0 +1,693 @@
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
+import {
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal
+} from "@angular/core";
+import { firstValueFrom, switchMap } from "rxjs";
+import { AuthService } from "../../../auth/auth.service";
+
+interface CatalogResponse<T> {
+  data: T[];
+  meta: {
+    total: number;
+    current_page: number;
+    last_page: number;
+  };
+}
+
+interface Program {
+  id_programa: string;
+  codigo: string;
+  nombre: string;
+}
+
+interface Cohort {
+  id_cohorte: string;
+  id_programa: string;
+  tipo: string;
+  numero: number;
+  anio: number;
+}
+
+interface Group {
+  id_grupo: string;
+  id_cohorte: string;
+  codigo: string;
+  especializacion: string | null;
+}
+
+interface CadetInput {
+  rfc: string;
+  nombres: string;
+  apellido_paterno: string;
+  apellido_materno: string;
+  id_cohorte: string;
+  id_grupo: string;
+}
+
+interface CadetPreview {
+  estado: "PREVALIDADO_INDIVIDUAL";
+  origen_registro: "INDIVIDUAL";
+  persona_existente: boolean;
+  usuario_existente: boolean;
+  incorporacion_existente: boolean;
+  matricula: string | null;
+  matricula_por_emitir: boolean;
+  revalidacion_en_confirmacion: boolean;
+  persistido: false;
+}
+
+interface CadetResult {
+  estado: "CADETE_REGISTRADO";
+  origen_registro: "INDIVIDUAL";
+  matricula: string;
+  id_incorporacion: string;
+  persona_creada: boolean;
+  usuario_creado: boolean;
+  usuario_reutilizado: boolean;
+  perfil: "PERFIL_CADETE";
+  perfil_asignado: boolean;
+  roles_asignados: number;
+  credenciales_entregadas: boolean;
+  persistido: true;
+}
+
+@Component({
+  selector: "app-academic-individual-cadet",
+  standalone: true,
+  template: `
+    <section
+      class="space-y-4 rounded-2xl border bg-white p-5"
+      data-testid="siga-cadete-individual-real">
+
+      <h2 class="text-xl font-bold text-[#611232]">
+        Agregar cadete individualmente
+      </h2>
+
+      <p class="text-sm text-gray-600">
+        Registro institucional de Persona, incorporacion academica
+        y Usuario. Las cuentas nuevas permanecen PENDIENTES.
+      </p>
+
+      @if (catalogLoading()) {
+        <p role="status">Consultando organizacion academica...</p>
+      }
+
+      @if (catalogError(); as message) {
+        <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">
+          {{ message }}
+        </p>
+        <button type="button"
+          class="rounded-lg border px-3 py-2"
+          (click)="loadCatalogs()"
+          [disabled]="catalogLoading() || busy()">
+          Actualizar catalogos
+        </button>
+      }
+
+      <fieldset
+        class="grid gap-3 md:grid-cols-2"
+        [disabled]="busy() || uncertain()">
+
+        <label class="text-sm">
+          RFC *
+          <input
+            class="mt-1 w-full rounded-lg border p-2 uppercase"
+            maxlength="13"
+            autocomplete="off"
+            [value]="input().rfc"
+            (input)="edit('rfc', $any($event.target).value)" />
+        </label>
+
+        <label class="text-sm">
+          Nombres *
+          <input
+            class="mt-1 w-full rounded-lg border p-2"
+            maxlength="100"
+            autocomplete="off"
+            [value]="input().nombres"
+            (input)="edit('nombres', $any($event.target).value)" />
+        </label>
+
+        <label class="text-sm">
+          Apellido paterno
+          <input
+            class="mt-1 w-full rounded-lg border p-2"
+            maxlength="100"
+            [value]="input().apellido_paterno"
+            (input)="edit('apellido_paterno', $any($event.target).value)" />
+        </label>
+
+        <label class="text-sm">
+          Apellido materno
+          <input
+            class="mt-1 w-full rounded-lg border p-2"
+            maxlength="100"
+            [value]="input().apellido_materno"
+            (input)="edit('apellido_materno', $any($event.target).value)" />
+        </label>
+
+        <label class="text-sm">
+          Programa y generacion *
+          <select
+            class="mt-1 w-full rounded-lg border p-2"
+            [value]="input().id_cohorte"
+            (change)="edit('id_cohorte', $any($event.target).value)">
+
+            <option value="">Seleccionar generacion</option>
+
+            @for (cohort of cohorts(); track cohort.id_cohorte) {
+              <option [value]="cohort.id_cohorte">
+                {{ programName(cohort.id_programa) }}
+                - G{{ cohort.numero }} - {{ cohort.anio }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="text-sm">
+          Grupo *
+          <select
+            class="mt-1 w-full rounded-lg border p-2"
+            [disabled]="!input().id_cohorte"
+            [value]="input().id_grupo"
+            (change)="edit('id_grupo', $any($event.target).value)">
+
+            <option value="">Seleccionar grupo</option>
+
+            @for (group of availableGroups(); track group.id_grupo) {
+              <option [value]="group.id_grupo">
+                {{ group.codigo }}
+              </option>
+            }
+          </select>
+        </label>
+
+      </fieldset>
+
+      <div class="rounded-lg bg-gray-50 p-3 text-sm">
+        <p class="font-semibold">Matricula institucional</p>
+        <p>Se obtiene mediante el mecanismo oficial de SIGA.</p>
+        <p>Se requiere al menos uno de los dos apellidos.</p>
+      </div>
+
+      <button
+        type="button"
+        class="rounded-lg border border-[#611232] px-4 py-2
+          font-semibold text-[#611232] disabled:opacity-50"
+        [disabled]="!canPreview()"
+        (click)="prevalidate()">
+
+        {{ busy() ? "Procesando..." : "Prevalidar registro individual" }}
+      </button>
+
+      @if (error(); as message) {
+        <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">
+          {{ message }}
+        </p>
+      }
+
+      @if (preview(); as check) {
+        <div class="space-y-3 rounded-lg border p-4">
+
+          <h3 class="font-semibold">Resultado de prevalidacion</h3>
+
+          <p class="text-sm">
+            Persona:
+            {{ check.persona_existente ? "Reutilizar" : "Registrar nueva" }}
+          </p>
+
+          <p class="text-sm">
+            Usuario:
+            {{ check.usuario_existente ? "Reutilizar cuenta" : "Crear cuenta PENDIENTE" }}
+          </p>
+
+          <p class="text-sm">
+            Incorporacion:
+            {{ check.incorporacion_existente ? "Existente" : "Nueva" }}
+          </p>
+
+          <p class="text-sm">
+            Matricula:
+            {{ check.matricula ?? "Por emitir al confirmar" }}
+          </p>
+
+          <p class="text-sm">
+            La prevalidacion no crea registros. El servidor
+            volvera a comprobar todos los datos al confirmar.
+          </p>
+
+          <fieldset
+            class="space-y-3"
+            [disabled]="busy() || uncertain()">
+
+            <label class="block text-sm">
+              Contrase&ntilde;a del operador
+              <input
+                #password
+                type="password"
+                class="mt-1 w-full rounded-lg border p-2"
+                autocomplete="current-password"
+                (input)="passwordPresent.set(password.value.length > 0)" />
+            </label>
+
+            <label class="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                [checked]="declared()"
+                (change)="declared.set($any($event.target).checked)" />
+
+              Confirmo que los datos corresponden a un cadete real.
+            </label>
+
+            <button
+              type="button"
+              class="rounded-lg bg-[#611232] px-4 py-2 font-semibold
+                text-white disabled:opacity-50"
+              [disabled]="!canConfirm()"
+              (click)="confirm(password)">
+
+              Registrar cadete
+            </button>
+
+          </fieldset>
+        </div>
+      }
+
+      @if (result(); as saved) {
+        <div
+          role="status"
+          class="space-y-2 rounded-lg border border-green-300 bg-green-50 p-4">
+
+          <h3 class="font-bold">Registro institucional confirmado</h3>
+
+          <p>Matricula: {{ saved.matricula }}</p>
+
+          <p>
+            Persona:
+            {{ saved.persona_creada ? "Creada" : "Reutilizada" }}
+          </p>
+
+          <p>
+            Usuario:
+            {{ saved.usuario_creado ? "Creado - PENDIENTE" : "Reutilizado" }}
+          </p>
+
+          <p>Perfil: {{ saved.perfil }}</p>
+          <p>No se asignaron roles ni se entregaron credenciales.</p>
+
+          <button
+            type="button"
+            class="rounded-lg border px-4 py-2"
+            (click)="clear()">
+
+            Registrar otro cadete
+          </button>
+        </div>
+      }
+
+    </section>
+  `,
+})
+export class AcademicIndividualCadetComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+
+  private readonly endpoint = "/api/academico/cadetes/individual";
+
+  readonly input = signal<CadetInput>(this.emptyInput());
+
+  readonly programs = signal<Program[]>([]);
+  readonly cohorts = signal<Cohort[]>([]);
+  readonly groups = signal<Group[]>([]);
+
+  readonly catalogLoading = signal(false);
+  readonly catalogError = signal<string | null>(null);
+
+  readonly busy = signal(false);
+  readonly uncertain = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly declared = signal(false);
+  readonly passwordPresent = signal(false);
+
+  readonly preview = signal<CadetPreview | null>(null);
+  readonly result = signal<CadetResult | null>(null);
+
+  readonly availableGroups = computed(() =>
+    this.groups().filter(group =>
+      group.id_cohorte === this.input().id_cohorte &&
+      group.especializacion === null
+    )
+  );
+
+  readonly canPreview = computed(() => {
+    const data = this.input();
+
+    return (
+      !this.busy() &&
+      !this.uncertain() &&
+      !this.catalogLoading() &&
+      this.catalogError() === null &&
+      this.result() === null &&
+      /^[A-ZÑ&]{4}[0-9]{6}[A-Z0-9]{3}$/u.test(
+        data.rfc.trim().toUpperCase()
+      ) &&
+      data.nombres.trim().length > 0 &&
+      (
+        data.apellido_paterno.trim().length > 0 ||
+        data.apellido_materno.trim().length > 0
+      ) &&
+      this.cohorts().some(
+        cohort => cohort.id_cohorte === data.id_cohorte
+      ) &&
+      this.availableGroups().some(
+        group => group.id_grupo === data.id_grupo
+      )
+    );
+  });
+
+  readonly canConfirm = computed(() =>
+    this.canPreview() &&
+    this.preview() !== null &&
+    this.declared() &&
+    this.passwordPresent()
+  );
+
+  ngOnInit(): void {
+    void this.loadCatalogs();
+  }
+
+  private emptyInput(): CadetInput {
+    return {
+      rfc: "",
+      nombres: "",
+      apellido_paterno: "",
+      apellido_materno: "",
+      id_cohorte: "",
+      id_grupo: "",
+    };
+  }
+
+  programName(id: string): string {
+    const program = this.programs().find(
+      item => item.id_programa === id
+    );
+
+    return program
+      ? program.codigo + " - " + program.nombre
+      : "Programa no identificado";
+  }
+
+  private async loadAll<T>(resource: string): Promise<T[]> {
+    const rows: T[] = [];
+    let page = 1;
+
+    while (true) {
+      const response = await firstValueFrom(
+        this.http.get<CatalogResponse<T>>(
+          "/api/academico/" + resource,
+          {
+            params: {
+              per_page: "50",
+              page: String(page),
+            },
+          }
+        )
+      );
+
+      if (
+        !Array.isArray(response.data) ||
+        response.meta?.current_page !== page ||
+        !Number.isInteger(response.meta?.last_page) ||
+        response.meta.last_page < page
+      ) {
+        throw new Error("Respuesta de catalogo inconsistente.");
+      }
+
+      rows.push(...response.data);
+
+      if (page >= response.meta.last_page) {
+        break;
+      }
+
+      page++;
+    }
+
+    return rows;
+  }
+
+  async loadCatalogs(): Promise<void> {
+    if (this.catalogLoading() || this.busy()) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+    this.catalogError.set(null);
+
+    this.invalidatePreview();
+
+    this.programs.set([]);
+    this.cohorts.set([]);
+    this.groups.set([]);
+
+    this.input.update(data => ({
+      ...data,
+      id_cohorte: "",
+      id_grupo: "",
+    }));
+
+    try {
+      const [programs, cohorts, groups] = await Promise.all([
+        this.loadAll<Program>("programas"),
+        this.loadAll<Cohort>("cohortes"),
+        this.loadAll<Group>("grupos"),
+      ]);
+
+      this.programs.set(programs);
+
+      this.cohorts.set(
+        cohorts.filter(cohort =>
+          cohort.tipo === "G" &&
+          programs.some(
+            program => program.id_programa === cohort.id_programa
+          )
+        )
+      );
+
+      this.groups.set(groups);
+    } catch {
+      this.catalogError.set(
+        "No fue posible consultar los catalogos institucionales."
+      );
+    } finally {
+      this.catalogLoading.set(false);
+    }
+  }
+
+  private invalidatePreview(): void {
+    this.preview.set(null);
+    this.declared.set(false);
+    this.passwordPresent.set(false);
+  }
+
+  edit(field: keyof CadetInput, value: string): void {
+    if (this.busy() || this.uncertain() || this.result()) {
+      return;
+    }
+
+    this.input.update(data => ({
+      ...data,
+      [field]: field === "rfc" ? value.toUpperCase() : value,
+      ...(field === "id_cohorte" ? { id_grupo: "" } : {}),
+    }));
+
+    this.invalidatePreview();
+    this.error.set(null);
+  }
+
+  private payload(): CadetInput {
+    const data = this.input();
+
+    return {
+      ...data,
+      rfc: data.rfc.trim().toUpperCase(),
+      nombres: data.nombres.trim(),
+      apellido_paterno: data.apellido_paterno.trim(),
+      apellido_materno: data.apellido_materno.trim(),
+    };
+  }
+
+  async prevalidate(): Promise<void> {
+    if (!this.canPreview()) {
+      return;
+    }
+
+    this.invalidatePreview();
+    this.error.set(null);
+    this.busy.set(true);
+
+    try {
+      const response = await firstValueFrom(
+        this.http.post<{ data: CadetPreview }>(
+          this.endpoint + "/prevalidar",
+          this.payload()
+        )
+      );
+
+      const data = response.data;
+
+      if (
+        data?.estado !== "PREVALIDADO_INDIVIDUAL" ||
+        data.persistido !== false ||
+        data.origen_registro !== "INDIVIDUAL" ||
+        typeof data.persona_existente !== "boolean" ||
+        typeof data.usuario_existente !== "boolean" ||
+        typeof data.incorporacion_existente !== "boolean"
+      ) {
+        throw new Error("Prevalidacion inconsistente.");
+      }
+
+      this.preview.set(data);
+    } catch (error) {
+      this.error.set(this.errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async confirm(passwordInput: HTMLInputElement): Promise<void> {
+    if (!this.canConfirm() || !passwordInput.value) {
+      return;
+    }
+
+    if (!window.confirm(
+      "Autorizar el registro institucional de este cadete real?"
+    )) {
+      return;
+    }
+
+    const password = passwordInput.value;
+
+    passwordInput.value = "";
+    this.passwordPresent.set(false);
+
+    this.busy.set(true);
+    this.error.set(null);
+
+    let submitted = false;
+
+    try {
+      const response = await firstValueFrom(
+        this.auth.reauthenticate(password).pipe(
+          switchMap(() => {
+            submitted = true;
+
+            return this.http.post<{ data: CadetResult }>(
+              this.endpoint,
+              {
+                ...this.payload(),
+                confirmacion: "INCORPORAR_CADETE_REAL",
+                declaracion_origen: "DATOS_INSTITUCIONALES_REALES",
+              }
+            );
+          })
+        )
+      );
+
+      const data = response.data;
+
+      if (
+        data?.estado !== "CADETE_REGISTRADO" ||
+        data.persistido !== true ||
+        data.origen_registro !== "INDIVIDUAL" ||
+        !data.matricula ||
+        !data.id_incorporacion ||
+        data.perfil !== "PERFIL_CADETE" ||
+        data.roles_asignados !== 0 ||
+        data.credenciales_entregadas !== false
+      ) {
+        throw new Error("Confirmacion inconsistente.");
+      }
+
+      this.result.set(data);
+      this.invalidatePreview();
+
+    } catch (error) {
+      const status = error instanceof HttpErrorResponse
+        ? error.status
+        : 0;
+
+      if (
+        submitted &&
+        ![401, 403, 419, 422, 423].includes(status)
+      ) {
+        this.uncertain.set(true);
+        this.invalidatePreview();
+
+        this.error.set(
+          "No pudo comprobarse el resultado del registro. " +
+          "Concilia la incorporacion antes de volver a enviarla."
+        );
+      } else {
+        this.error.set(this.errorMessage(error));
+        this.invalidatePreview();
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  clear(): void {
+    if (this.busy() || this.uncertain()) {
+      return;
+    }
+
+    this.input.set(this.emptyInput());
+    this.result.set(null);
+    this.error.set(null);
+    this.invalidatePreview();
+  }
+
+  private errorMessage(error: unknown): string {
+    if (!(error instanceof HttpErrorResponse)) {
+      return "No pudo verificarse la respuesta institucional.";
+    }
+
+    if (error.status === 422) {
+      const errors = error.error?.errors;
+
+      if (errors && typeof errors === "object") {
+        const detail = Object.values(errors)
+          .flat()
+          .find(value => typeof value === "string");
+
+        if (typeof detail === "string") {
+          return detail.replace(/\s+en fila 1\b/gi, "");
+        }
+      }
+
+      return "Los datos requieren revision institucional.";
+    }
+
+    switch (error.status) {
+      case 401:
+        return "La sesion no esta autenticada.";
+      case 403:
+        return "Faltan permisos institucionales.";
+      case 419:
+        return "La sesion o el token de seguridad ha caducado.";
+      case 423:
+        return "Se requiere reautenticacion institucional.";
+      case 404:
+        return "El servicio individual no esta disponible.";
+      case 0:
+        return "No se recibio respuesta del Backend.";
+      default:
+        return "No fue posible completar la operacion institucional.";
+    }
+  }
+}
