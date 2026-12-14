@@ -12,6 +12,7 @@ type Via = "INVITACION" | "LISTA_ESPECIAL";
 type Rol = "ASISTENTE" | "INVITADO_ESPECIAL" | "PONENTE" | "STAFF";
 
 interface Inscripcion {
+  asistencia_registrada?: boolean;
   id_inscripcion: string;
   id_evento: string;
   id_participante: string;
@@ -25,6 +26,7 @@ interface Inscripcion {
 }
 
 interface PaginaInscripciones {
+  resumen_asistencia?: Record<string, number>;
   data: Inscripcion[];
   current_page: number;
   last_page: number;
@@ -113,6 +115,19 @@ interface Formulario {
         </form>
       </section>
 
+      <section class="rounded-xl border bg-white p-4" data-testid="event-attendance">
+        <h2 class="font-bold text-[#611232]">Control de asistencia</h2>
+        <p class="text-sm text-gray-600">Totales del evento completo.</p>
+        <button type="button" (click)="cargar(pagina)" [disabled]="ocupado"
+                class="my-3 rounded-lg border px-3 py-2">Actualizar indicadores</button>
+        <div *ngIf="resumen as r" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <article *ngFor="let i of indicadores" class="rounded-lg border p-3">
+            <p class="text-sm">{{ i.label }}</p>
+            <strong class="text-2xl text-[#611232]">{{ r[i.key] ?? 'No disponible' }}</strong>
+          </article>
+        </div>
+        <p *ngIf="!resumen">Indicadores no disponibles.</p>
+      </section>
       <section *ngIf="mostrarRegistro"
                class="rounded-2xl border border-[#a57f2c]/40 bg-white p-5 shadow-sm">
         <h2 class="mb-3 text-lg font-bold text-[#611232]">
@@ -304,7 +319,9 @@ interface Formulario {
                 <td class="p-3">
                   {{ item.fecha_registro | date:"dd/MM/yyyy HH:mm" }}
                 </td>
-                <td class="p-3">{{ item.estado }}</td>
+                <td class="p-3">{{ item.estado }}
+  <p class="text-sm">{{ item.asistencia_registrada === true ? 'Entrada registrada' : item.asistencia_registrada === false ? 'Sin entrada registrada' : 'Asistencia no disponible' }}</p>
+</td>
                 <td class="p-3">
                   <div class="flex flex-wrap gap-2">
                     <button type="button"
@@ -383,6 +400,16 @@ export class EventRegistrationsPageComponent implements OnInit {
   pagina = 1;
   paginas = 1;
   total = 0;
+  resumen: Record<string, number> | null = null;
+  readonly indicadores = [
+    {key:'total', label:'Inscripciones'},
+    {key:'registradas', label:'Registradas'},
+    {key:'confirmadas', label:'Confirmadas'},
+    {key:'lista_espera', label:'En espera'},
+    {key:'canceladas', label:'Canceladas'},
+    {key:'entradas_registradas', label:'Entradas registradas'},
+    {key:'confirmadas_sin_entrada', label:'Confirmadas sin entrada'}
+  ];
   filtroEstado = "";
   mostrarRegistro = false;
   ocupado = false;
@@ -528,6 +555,7 @@ export class EventRegistrationsPageComponent implements OnInit {
         this.http.get<PaginaInscripciones>(this.api, { params }),
       );
 
+      this.resumen = result.resumen_asistencia ?? null;
       this.inscripciones = result.data;
       this.pagina = result.current_page;
       this.paginas = Math.max(result.last_page, 1);
