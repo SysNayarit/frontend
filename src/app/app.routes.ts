@@ -1,4 +1,4 @@
-import { institutionalAssistantGuard } from "./auth/permission.guard";
+import { institutionalAssistantGuard, workforceViewGuard } from "./auth/permission.guard";
 import { Routes } from "@angular/router";
 import { academicTrainersViewGuard } from "./auth/permission.guard";
 import { AccessStatusPageComponent } from "./auth/access-status-page.component";
@@ -53,6 +53,13 @@ export const routes: Routes = [
             module => module.AcademicTrainerEvaluationPageComponent,
           ),
         canActivate: [authGuard],
+      },
+      {
+        path: "estado-fuerza/personal",
+        loadComponent: () =>
+          import("./estado-fuerza/presentation/pages/workforce-members-page.component")
+            .then(m => m.WorkforceMembersPageComponent),
+        canActivate: [workforceViewGuard],
       },
       {
         path: "eventos/gestion",

@@ -84,6 +84,28 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
             }
           </div>
         }
+        @if (hasPermission("estado_fuerza.ver")) {
+          <section
+            role="group"
+            aria-label="Estado de Fuerza"
+            class="space-y-1 rounded-xl border border-[#a57f2c]/25 bg-[#faf7f0] p-2"
+            data-testid="workforce-navigation">
+            <p class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#611232]">
+              Estado de Fuerza
+            </p>
+            <a
+              routerLink="/estado-fuerza/personal"
+              routerLinkActive="bg-[#611232] text-white shadow-sm"
+              class="siga-focus flex items-center gap-3 rounded-lg border px-3 py-3 text-sm font-semibold text-[#611232]"
+              data-testid="workforce-members-navigation">
+              <span aria-hidden="true"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e6d194]/35">
+                EF
+              </span>
+              <span>Personal</span>
+            </a>
+          </section>
+        }
         @if (hasPermission("eventos.ver")) {
           <div class="space-y-1" data-testid="event-management-navigation">
             <p class="px-4 pt-2 text-xs font-bold uppercase tracking-widest text-gray-500">
