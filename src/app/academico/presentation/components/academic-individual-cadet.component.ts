@@ -110,7 +110,7 @@ interface CadetResult {
 
       <fieldset
         class="grid gap-3 md:grid-cols-2"
-        [disabled]="busy() || uncertain()">
+        [disabled]="busy() || uncertain() || result() !== null">
 
         <label class="text-sm">
           RFC *
@@ -118,8 +118,26 @@ interface CadetResult {
             class="mt-1 w-full rounded-lg border p-2 uppercase"
             maxlength="13"
             autocomplete="off"
+            data-testid="siga-cadete-rfc"
+            aria-describedby="siga-cadete-rfc-ayuda"
+            [attr.aria-invalid]="input().rfc.trim().length > 0 && !rfcValid() ? 'true' : null"
             [value]="input().rfc"
             (input)="edit('rfc', $any($event.target).value)" />
+
+          <span
+            id="siga-cadete-rfc-ayuda"
+            class="mt-1 block text-xs text-gray-600">
+            RFC de persona f&iacute;sica: 4 letras, 6 n&uacute;meros
+            y 3 caracteres de homoclave.
+          </span>
+
+          @if (input().rfc.trim().length > 0 && !rfcValid()) {
+            <span
+              data-testid="siga-cadete-rfc-invalido"
+              class="mt-1 block text-sm font-medium text-red-700">
+              El RFC capturado no tiene un formato v&aacute;lido.
+            </span>
+          }
         </label>
 
         <label class="text-sm">
@@ -194,15 +212,39 @@ interface CadetResult {
         <p>Se requiere al menos uno de los dos apellidos.</p>
       </div>
 
-      <button
-        type="button"
-        class="rounded-lg border border-[#611232] px-4 py-2
-          font-semibold text-[#611232] disabled:opacity-50"
-        [disabled]="!canPreview()"
-        (click)="prevalidate()">
+      @if (!result()) {
+        <div class="flex flex-wrap items-center gap-3">
 
-        {{ busy() ? "Procesando..." : "Prevalidar registro individual" }}
-      </button>
+          <button
+            type="button"
+            data-testid="siga-cadete-registrar"
+            class="rounded-lg bg-[#611232] px-5 py-3 font-semibold
+              text-white hover:bg-[#4c0e27] disabled:opacity-50"
+            [disabled]="!canStartRegistration()"
+            (click)="prevalidate()">
+
+            {{ busy() ? "Procesando..." : (preview() ? "Volver a validar" : "Registrar cadete") }}
+          </button>
+
+          <button
+            type="button"
+            data-testid="siga-cadete-limpiar"
+            class="rounded-lg border px-4 py-3 font-medium"
+            [disabled]="busy() || uncertain()"
+            (click)="clear()">
+
+            Limpiar formulario
+          </button>
+
+        </div>
+
+        @if (!preview()) {
+          <p class="text-sm text-gray-600">
+            SIGA revisar&aacute; los datos antes de solicitar la confirmaci&oacute;n.
+            No se guardar&aacute; nada hasta confirmar el registro.
+          </p>
+        }
+      }
 
       @if (error(); as message) {
         <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">
@@ -211,9 +253,13 @@ interface CadetResult {
       }
 
       @if (preview(); as check) {
-        <div class="space-y-3 rounded-lg border p-4">
+        <div
+          class="space-y-3 rounded-lg border border-[#611232] p-4"
+          data-testid="siga-cadete-confirmacion">
 
-          <h3 class="font-semibold">Resultado de prevalidacion</h3>
+          <h3 class="font-semibold text-[#611232]">
+            Confirmar registro del cadete
+          </h3>
 
           <p class="text-sm">
             Persona:
@@ -267,10 +313,11 @@ interface CadetResult {
               type="button"
               class="rounded-lg bg-[#611232] px-4 py-2 font-semibold
                 text-white disabled:opacity-50"
+              data-testid="siga-cadete-confirmar"
               [disabled]="!canConfirm()"
               (click)="confirm(password)">
 
-              Registrar cadete
+              Confirmar registro
             </button>
 
           </fieldset>
@@ -344,31 +391,58 @@ export class AcademicIndividualCadetComponent implements OnInit {
     )
   );
 
-  readonly canPreview = computed(() => {
-    const data = this.input();
+  readonly rfcValid = computed(() =>
+    /^[A-Z\u00D1&]{4}[0-9]{6}[A-Z0-9]{3}$/u.test(
+      this.input().rfc.trim().toUpperCase()
+    )
+  );
 
-    return (
-      !this.busy() &&
-      !this.uncertain() &&
-      !this.catalogLoading() &&
-      this.catalogError() === null &&
-      this.result() === null &&
-      /^[A-ZÑ&]{4}[0-9]{6}[A-Z0-9]{3}$/u.test(
-        data.rfc.trim().toUpperCase()
-      ) &&
-      data.nombres.trim().length > 0 &&
-      (
-        data.apellido_paterno.trim().length > 0 ||
-        data.apellido_materno.trim().length > 0
-      ) &&
-      this.cohorts().some(
-        cohort => cohort.id_cohorte === data.id_cohorte
-      ) &&
-      this.availableGroups().some(
-        group => group.id_grupo === data.id_grupo
-      )
-    );
+  readonly validationProblems = computed(() => {
+    const data = this.input();
+    const problems: string[] = [];
+
+    if (!this.rfcValid()) {
+      problems.push(
+        "Captura un RFC v\u00e1lido de 13 caracteres: " +
+        "4 letras, 6 n\u00fameros y 3 caracteres de homoclave."
+      );
+    }
+
+    if (!data.nombres.trim()) {
+      problems.push("Captura los nombres del cadete.");
+    }
+
+    if (!data.apellido_paterno.trim() && !data.apellido_materno.trim()) {
+      problems.push("Captura al menos un apellido.");
+    }
+
+    if (!this.cohorts().some(
+      cohort => cohort.id_cohorte === data.id_cohorte
+    )) {
+      problems.push("Selecciona el programa y la generaci\u00f3n.");
+    }
+
+    if (!this.availableGroups().some(
+      group => group.id_grupo === data.id_grupo
+    )) {
+      problems.push("Selecciona un grupo de la generaci\u00f3n.");
+    }
+
+    return problems;
   });
+
+  readonly canStartRegistration = computed(() =>
+    !this.busy() &&
+    !this.uncertain() &&
+    !this.catalogLoading() &&
+    this.catalogError() === null &&
+    this.result() === null
+  );
+
+  readonly canPreview = computed(() =>
+    this.canStartRegistration() &&
+    this.validationProblems().length === 0
+  );
 
   readonly canConfirm = computed(() =>
     this.canPreview() &&
@@ -522,7 +596,12 @@ export class AcademicIndividualCadetComponent implements OnInit {
   }
 
   async prevalidate(): Promise<void> {
+    if (!this.canStartRegistration()) {
+      return;
+    }
+
     if (!this.canPreview()) {
+      this.error.set(this.validationProblems().join(" "));
       return;
     }
 
