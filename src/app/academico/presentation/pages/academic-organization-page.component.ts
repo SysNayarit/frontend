@@ -1,5 +1,6 @@
 import { AcademicOrganizationNavigationComponent } from "../components/academic-organization-navigation.component";
 import { AcademicIndividualCadetComponent } from "../components/academic-individual-cadet.component";
+import { AcademicCadetDirectoryComponent } from "../components/academic-cadet-directory.component";
 import { HttpClient } from "@angular/common/http";
 import { AuthService } from "../../../auth/auth.service";
 import { Component, inject, OnInit, signal } from "@angular/core";
@@ -160,7 +161,7 @@ interface SigaPersonasExcelPreview {
   confirmacion_habilitada: boolean;
 }
 @Component({
-  imports: [AcademicOrganizationNavigationComponent, AcademicIndividualCadetComponent],
+  imports: [AcademicOrganizationNavigationComponent, AcademicIndividualCadetComponent, AcademicCadetDirectoryComponent],
   selector: "app-academic-organization-page",
   standalone: true,
   template: `
@@ -197,6 +198,8 @@ interface SigaPersonasExcelPreview {
             Gestión de Cadetes
           </h1>
         </section>
+
+        <app-academic-cadet-directory />
 
         <app-academic-individual-cadet />
 
