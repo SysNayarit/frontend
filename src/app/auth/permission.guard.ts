@@ -49,3 +49,9 @@ export const credentialManagementGuard = permissionGuard("credenciales.emitir", 
 export const workforceViewGuard = permissionGuard("estado_fuerza.ver");
 
 export const institutionalAssistantGuard = authGuard;
+
+export const workforceAssignmentsGuard = permissionGuard(
+  "estado_fuerza.ver",
+  "estado_fuerza.unidades.ver",
+  "estado_fuerza.adscripciones.ver"
+);

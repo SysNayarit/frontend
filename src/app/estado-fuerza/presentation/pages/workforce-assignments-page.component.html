@@ -1,0 +1,353 @@
+<main class="space-y-6" data-testid="workforce-assignments-page">
+  <header class="rounded-2xl border bg-white p-5 shadow-sm md:p-7">
+    <p class="text-sm font-medium text-gray-600">Estado de Fuerza</p>
+    <h1 class="mt-2 text-2xl font-bold text-[#611232]">
+      Adscripciones y Kardex
+    </h1>
+    <p class="mt-1 text-sm text-gray-600">
+      Gestión de unidades organizacionales e historial de movimientos del personal.
+    </p>
+  </header>
+
+  @if (notice()) {
+    <p role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-green-800">
+      {{ notice() }}
+    </p>
+  }
+
+  @if (error()) {
+    <p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
+      {{ error() }}
+    </p>
+  }
+
+  @if (busy()) {
+    <p role="status" class="text-sm text-gray-600">Procesando solicitud…</p>
+  }
+
+  <section class="grid gap-5 xl:grid-cols-2">
+    <article class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+      <h2 class="text-lg font-bold text-[#611232]">Unidades organizacionales</h2>
+
+      <form (ngSubmit)="loadUnits()" class="flex flex-wrap items-end gap-2">
+        <label class="min-w-0 flex-1 text-sm font-medium">
+          Buscar unidad
+          <input
+            name="unitSearch"
+            [(ngModel)]="unitSearch"
+            maxlength="100"
+            [disabled]="busy()"
+            class="mt-1 block w-full rounded-lg border p-3"
+            data-testid="ef04-unit-search">
+        </label>
+        <button type="submit" [disabled]="busy()"
+          class="rounded-lg bg-[#611232] px-4 py-3 text-white disabled:opacity-50">
+          Buscar
+        </button>
+      </form>
+
+      @if (units(); as page) {
+        <p class="text-sm text-gray-600">Unidades: {{ page.total }}</p>
+
+        @if (page.data.length === 0) {
+          <p class="rounded-lg bg-gray-50 p-4 text-sm">
+            No se encontraron unidades organizacionales.
+          </p>
+        }
+
+        @for (unit of page.data; track unit.id_unidad) {
+          <div class="space-y-2 rounded-xl border p-3">
+            <p class="font-semibold text-[#611232]">
+              {{ unit.codigo }} — {{ unit.nombre }}
+            </p>
+            <p class="text-sm text-gray-600">
+              Superior: {{ unit.nombre_unidad_padre || "Sin unidad superior" }}
+            </p>
+            <p class="text-xs">{{ unit.activa ? "Activa" : "Inactiva" }}</p>
+
+            <div class="flex flex-wrap gap-2">
+              @if (canAssign() && unit.activa) {
+                <button type="button"
+                  (click)="selectDestination(unit)"
+                  [disabled]="busy()"
+                  class="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">
+                  Usar como destino
+                </button>
+              }
+              @if (canCreateUnit() && unit.activa) {
+                <button type="button"
+                  (click)="selectParent(unit)"
+                  [disabled]="busy()"
+                  class="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">
+                  Usar como superior
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="flex items-center justify-between gap-2 text-sm">
+          <button type="button"
+            (click)="loadUnits(page.current_page - 1)"
+            [disabled]="busy() || page.current_page <= 1"
+            class="rounded-lg border px-3 py-2 disabled:opacity-40">
+            Anterior
+          </button>
+          <span>Página {{ page.current_page }} de {{ page.last_page }}</span>
+          <button type="button"
+            (click)="loadUnits(page.current_page + 1)"
+            [disabled]="busy() || page.current_page >= page.last_page"
+            class="rounded-lg border px-3 py-2 disabled:opacity-40">
+            Siguiente
+          </button>
+        </div>
+      }
+
+      @if (canCreateUnit()) {
+        <form (ngSubmit)="createUnit(unitPassword)"
+          class="space-y-3 border-t pt-4"
+          data-testid="ef04-unit-form">
+          <h3 class="font-bold text-[#611232]">Registrar unidad</h3>
+
+          <label class="block text-sm font-medium">
+            Código
+            <input name="unitCode" [(ngModel)]="unitCode"
+              required maxlength="50" [disabled]="busy()"
+              class="mt-1 block w-full rounded-lg border p-3"
+              data-testid="ef04-unit-code">
+          </label>
+
+          <label class="block text-sm font-medium">
+            Nombre
+            <input name="unitName" [(ngModel)]="unitName"
+              required maxlength="200" [disabled]="busy()"
+              class="mt-1 block w-full rounded-lg border p-3"
+              data-testid="ef04-unit-name">
+          </label>
+
+          <div class="rounded-lg bg-gray-50 p-3 text-sm">
+            Unidad superior:
+            <strong>{{ parentUnit()?.nombre || "Ninguna (unidad raíz)" }}</strong>
+            @if (parentUnit()) {
+              <button type="button"
+                (click)="parentUnit.set(null); unitConfirm = false"
+                [disabled]="busy()"
+                class="ml-2 underline">
+                Quitar
+              </button>
+            }
+          </div>
+
+          <label class="block text-sm font-medium">
+            Contraseña de tu usuario SIGA
+            <input #unitPassword type="password"
+              autocomplete="current-password" required
+              [disabled]="busy()"
+              class="mt-1 block w-full rounded-lg border p-3"
+              data-testid="ef04-unit-password">
+          </label>
+
+          <label class="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="unitConfirm"
+              [(ngModel)]="unitConfirm" [disabled]="busy()">
+            Confirmo el registro de esta unidad organizacional.
+          </label>
+
+          <button type="submit"
+            [disabled]="busy() || !unitConfirm"
+            class="w-full rounded-lg bg-[#611232] p-3 font-semibold text-white disabled:opacity-50"
+            data-testid="ef04-unit-submit">
+            Registrar unidad
+          </button>
+        </form>
+      }
+    </article>
+
+    <article class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+      <h2 class="text-lg font-bold text-[#611232]">Adscripciones del personal</h2>
+
+      <form (ngSubmit)="loadMembers()" class="flex flex-wrap items-end gap-2">
+        <label class="min-w-0 flex-1 text-sm font-medium">
+          Nombre o número de personal
+          <input name="memberSearch" [(ngModel)]="memberSearch"
+            maxlength="100" [disabled]="busy()"
+            class="mt-1 block w-full rounded-lg border p-3"
+            data-testid="ef04-member-search">
+        </label>
+        <button type="submit" [disabled]="busy()"
+          class="rounded-lg bg-[#611232] px-4 py-3 text-white disabled:opacity-50">
+          Buscar
+        </button>
+      </form>
+
+      @if (members(); as page) {
+        <p class="text-sm text-gray-600">Personal encontrado: {{ page.total }}</p>
+
+        @if (page.data.length === 0) {
+          <p class="rounded-lg bg-gray-50 p-4 text-sm">
+            No se encontró personal en el padrón laboral.
+          </p>
+        }
+
+        @for (member of page.data; track member.id_personal) {
+          <button type="button"
+            (click)="selectMember(member)"
+            [disabled]="busy()"
+            [attr.aria-pressed]="selected()?.id_personal === member.id_personal"
+            class="block w-full rounded-xl border p-3 text-left hover:bg-gray-50 disabled:opacity-50">
+            <span class="block font-semibold text-[#611232]">
+              {{ fullname(member) }}
+            </span>
+            <span class="block text-sm">
+              {{ member.numero_personal }} | {{ member.estatus_laboral }}
+            </span>
+            <span class="block text-sm text-gray-600">
+              {{ member.nombre_unidad || "Sin adscripción inicial" }}
+            </span>
+          </button>
+        }
+
+        <div class="flex items-center justify-between gap-2 text-sm">
+          <button type="button"
+            (click)="loadMembers(page.current_page - 1)"
+            [disabled]="busy() || page.current_page <= 1"
+            class="rounded-lg border px-3 py-2 disabled:opacity-40">
+            Anterior
+          </button>
+          <span>Página {{ page.current_page }} de {{ page.last_page }}</span>
+          <button type="button"
+            (click)="loadMembers(page.current_page + 1)"
+            [disabled]="busy() || page.current_page >= page.last_page"
+            class="rounded-lg border px-3 py-2 disabled:opacity-40">
+            Siguiente
+          </button>
+        </div>
+      }
+
+      @if (selected(); as member) {
+        <section class="space-y-3 rounded-xl bg-[#faf7f0] p-4">
+          <h3 class="font-bold text-[#611232]">{{ fullname(member) }}</h3>
+          <p class="text-sm">Número: {{ member.numero_personal }}</p>
+
+          <p class="text-sm">
+            Adscripción registrada más reciente:
+            <strong>{{ member.nombre_unidad || "Sin adscripción" }}</strong>
+          </p>
+
+          @if (member.vigente_desde) {
+            <p class="text-sm">Desde: {{ dateLabel(member.vigente_desde) }}</p>
+          }
+
+          @if (member.estatus_laboral !== "ACTIVO") {
+            <p class="text-sm text-amber-800">
+              El personal no está activo. No puede registrar movimientos.
+            </p>
+          }
+
+          @if (canAssign() && member.estatus_laboral === "ACTIVO") {
+            <form (ngSubmit)="saveMovement(movementPassword)"
+              class="space-y-3 border-t pt-3"
+              data-testid="ef04-movement-form">
+
+              <h4 class="font-semibold">
+                {{ member.id_adscripcion ? "Registrar traslado" : "Adscripción inicial" }}
+              </h4>
+
+              <p class="text-sm">
+                Unidad destino:
+                <strong>{{ destination()?.nombre || "Selecciona una unidad del catálogo" }}</strong>
+              </p>
+
+              <label class="block text-sm font-medium">
+                Motivo {{ member.id_adscripcion ? "(obligatorio)" : "(opcional)" }}
+                <textarea name="reason" [(ngModel)]="reason"
+                  maxlength="1000" rows="3"
+                  [required]="member.id_adscripcion !== null"
+                  [disabled]="busy()"
+                  class="mt-1 block w-full rounded-lg border p-3"
+                  data-testid="ef04-movement-reason"></textarea>
+              </label>
+
+              <label class="block text-sm font-medium">
+                Contraseña de tu usuario SIGA
+                <input #movementPassword type="password"
+                  autocomplete="current-password" required
+                  [disabled]="busy()"
+                  class="mt-1 block w-full rounded-lg border p-3"
+                  data-testid="ef04-movement-password">
+              </label>
+
+              <label class="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="movementConfirm"
+                  [(ngModel)]="movementConfirm" [disabled]="busy()">
+                Confirmo este movimiento institucional.
+              </label>
+
+              <button type="submit"
+                [disabled]="busy() || !movementConfirm || !destination()"
+                class="w-full rounded-lg bg-[#611232] p-3 font-semibold text-white disabled:opacity-50"
+                data-testid="ef04-movement-submit">
+                {{ member.id_adscripcion ? "Confirmar traslado" : "Confirmar adscripción" }}
+              </button>
+            </form>
+          }
+        </section>
+      }
+    </article>
+  </section>
+
+  @if (selected(); as member) {
+    @if (canKardex()) {
+      <section class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm"
+        data-testid="ef04-kardex">
+        <h2 class="text-xl font-bold text-[#611232]">Kardex individual</h2>
+        <p class="font-medium">{{ fullname(member) }} | {{ member.numero_personal }}</p>
+
+        @if (history(); as page) {
+          @if (page.data.length === 0) {
+            <p class="rounded-lg bg-gray-50 p-4 text-sm">
+              El personal aún no cuenta con movimientos de adscripción.
+            </p>
+          }
+
+          @for (movement of page.data; track movement.id_adscripcion) {
+            <article class="space-y-2 rounded-xl border-l-4 border-[#611232] bg-gray-50 p-4">
+              <div class="flex flex-wrap justify-between gap-2">
+                <h3 class="font-bold">{{ movement.nombre_unidad }}</h3>
+                <span class="rounded-full border bg-white px-3 py-1 text-xs">
+                  {{ movement.vigente_hasta ? "Histórica" : "Último movimiento" }}
+                </span>
+              </div>
+              <p class="text-sm">
+                {{ movement.tipo_movimiento === "TRASLADO" ? "Traslado" : "Adscripción inicial" }}
+              </p>
+              <p class="text-sm">Desde: {{ dateLabel(movement.vigente_desde) }}</p>
+              <p class="text-sm">
+                Hasta: {{ movement.vigente_hasta ? dateLabel(movement.vigente_hasta) : "Sin movimiento posterior" }}
+              </p>
+              @if (movement.motivo) {
+                <p class="text-sm">Motivo: {{ movement.motivo }}</p>
+              }
+            </article>
+          }
+
+          <div class="flex items-center justify-between gap-2 text-sm">
+            <button type="button"
+              (click)="loadKardex(page.current_page - 1)"
+              [disabled]="busy() || page.current_page <= 1"
+              class="rounded-lg border px-3 py-2 disabled:opacity-40">
+              Anterior
+            </button>
+            <span>Página {{ page.current_page }} de {{ page.last_page }}</span>
+            <button type="button"
+              (click)="loadKardex(page.current_page + 1)"
+              [disabled]="busy() || page.current_page >= page.last_page"
+              class="rounded-lg border px-3 py-2 disabled:opacity-40">
+              Siguiente
+            </button>
+          </div>
+        }
+      </section>
+    }
+  }
+</main>
