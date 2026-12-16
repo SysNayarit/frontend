@@ -116,6 +116,14 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
                 <span>Adscripciones y Kardex</span>
               </a>
             }
+            @if (hasPermission("estado_fuerza.geocercas.ver")) {
+              <a routerLink="/estado-fuerza/geocercas"
+                routerLinkActive="bg-[#611232] text-white shadow-sm"
+                class="siga-focus flex items-center gap-3 rounded-lg border px-3 py-3 text-sm font-semibold text-[#611232]"
+                data-testid="workforce-geofences-navigation">
+                <span>Geocercas</span>
+              </a>
+            }
           </section>
         }
         @if (hasPermission("eventos.ver")) {

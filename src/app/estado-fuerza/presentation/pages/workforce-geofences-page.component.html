@@ -1,0 +1,579 @@
+<main class="space-y-5" data-testid="workforce-geofences-page">
+  <header class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-white p-5 shadow-sm">
+    <div>
+      <p class="text-sm text-gray-600">Estado de Fuerza</p>
+      <h1 class="text-2xl font-bold text-[#611232]">Geocercas</h1>
+      <p class="mt-1 text-sm text-gray-600">
+        Delimitación geográfica de unidades e instalaciones institucionales.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button type="button" (click)="beginCreate()"
+        [disabled]="busy() || !!mode() || blocked()"
+        class="rounded-lg bg-[#611232] px-4 py-3 font-semibold text-white disabled:opacity-40"
+        data-testid="ef05-new-geofence">
+        Nueva geocerca
+      </button>
+    }
+  </header>
+
+  @if (error()) {
+    <p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      {{ error() }}
+    </p>
+  }
+
+  @if (notice()) {
+    <p role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+      {{ notice() }}
+    </p>
+  }
+
+  @if (busy()) {
+    <p role="status" class="text-sm text-gray-600">Procesando solicitud…</p>
+  }
+
+  @if (blocked()) {
+    <p role="alert" class="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+      El resultado debe verificarse. Cancela la edición y consulta el catálogo antes de reintentar.
+    </p>
+  }
+
+  <div class="grid items-start gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
+    <aside class="space-y-4 rounded-2xl border bg-white p-4 shadow-sm">
+      <h2 class="font-bold text-[#611232]">Catálogo</h2>
+
+      <form (ngSubmit)="loadList()" class="space-y-3">
+        <label class="block text-sm font-medium">
+          Código o nombre
+          <input name="search" [(ngModel)]="search" maxlength="100"
+            [disabled]="busy() || !!mode()"
+            class="mt-1 w-full rounded-lg border p-2.5"
+            data-testid="ef05-search">
+        </label>
+
+        <label class="block text-sm font-medium">
+          Estado
+          <select name="state" [(ngModel)]="state"
+            [disabled]="busy() || !!mode()"
+            class="mt-1 w-full rounded-lg border p-2.5">
+            <option value="TODAS">Todas</option>
+            <option value="ACTIVA">Activas</option>
+            <option value="INACTIVA">Inactivas</option>
+          </select>
+        </label>
+
+        <button type="submit" [disabled]="busy() || !!mode()"
+          class="w-full rounded-lg border px-3 py-2.5 font-medium text-[#611232] disabled:opacity-40"
+          data-testid="ef05-refresh">
+          Consultar
+        </button>
+      </form>
+
+      @if (page(); as result) {
+        <p class="text-xs text-gray-600">Geocercas encontradas: {{ result.total }}</p>
+
+        @for (item of result.data; track item.id_geocerca) {
+          <button type="button" (click)="select(item)"
+            [disabled]="busy() || !!mode()"
+            [attr.aria-pressed]="selected()?.id_geocerca === item.id_geocerca"
+            class="block w-full rounded-xl border p-3 text-left hover:bg-gray-50 disabled:opacity-50"
+            data-testid="ef05-geofence-row">
+            <span class="block text-xs font-semibold text-gray-500">{{ item.codigo }}</span>
+            <strong class="block text-[#611232]">{{ item.nombre }}</strong>
+            <span class="mt-1 block text-xs">
+              {{ item.activa ? "Activa" : "Inactiva" }} · Versión {{ item.numero_version }}
+            </span>
+          </button>
+        } @empty {
+          <p class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">
+            No se encontraron geocercas.
+          </p>
+        }
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <button type="button" (click)="loadList(result.current_page - 1)"
+            [disabled]="busy() || !!mode() || result.current_page <= 1"
+            class="rounded border p-2 disabled:opacity-40">Anterior</button>
+          <span>{{ result.current_page }} / {{ result.last_page }}</span>
+          <button type="button" (click)="loadList(result.current_page + 1)"
+            [disabled]="busy() || !!mode() || result.current_page >= result.last_page"
+            class="rounded border p-2 disabled:opacity-40">Siguiente</button>
+        </div>
+      }
+
+      @if (canUnits()) {
+        <section class="space-y-2 border-t pt-4">
+          <h3 class="font-semibold text-[#611232]">Unidades institucionales</h3>
+
+          <form (ngSubmit)="loadUnits()" class="flex gap-2">
+            <input name="unitSearch" [(ngModel)]="unitSearch" maxlength="100"
+              placeholder="Buscar unidad" aria-label="Buscar unidad"
+              [disabled]="busy()"
+              class="min-w-0 flex-1 rounded-lg border p-2"
+              data-testid="ef05-unit-search">
+            <button type="submit" [disabled]="busy()"
+              class="rounded-lg border px-3">Buscar</button>
+          </form>
+
+          @if (units(); as result) {
+            @for (unit of result.data; track unit.id_unidad) {
+              <div class="space-y-1 rounded-lg border p-2 text-sm">
+                <p>{{ unit.codigo }} — {{ unit.nombre }}</p>
+                <p class="text-xs text-gray-600">{{ unit.activa ? "Activa" : "Inactiva" }}</p>
+
+                @if (unit.activa) {
+                  @if (geometryMode()) {
+                    <button type="button"
+                      (click)="unitId = unit.id_unidad; confirmed = false"
+                      [disabled]="busy()"
+                      class="text-xs font-semibold text-[#611232] underline">
+                      Seleccionar unidad
+                    </button>
+                  } @else if (!mode()) {
+                    <button type="button"
+                      (click)="unitFilter = unit.id_unidad; loadList()"
+                      [disabled]="busy()"
+                      class="text-xs font-semibold text-[#611232] underline">
+                      Filtrar catálogo
+                    </button>
+                  }
+                }
+              </div>
+            } @empty {
+              <p class="text-sm text-gray-600">No hay unidades en esta consulta.</p>
+            }
+
+            <div class="flex justify-between gap-2 text-xs">
+              <button type="button" (click)="loadUnits(result.current_page - 1)"
+                [disabled]="busy() || result.current_page <= 1"
+                class="rounded border p-2 disabled:opacity-40">Anterior</button>
+              <span>{{ result.current_page }} / {{ result.last_page }}</span>
+              <button type="button" (click)="loadUnits(result.current_page + 1)"
+                [disabled]="busy() || result.current_page >= result.last_page"
+                class="rounded border p-2 disabled:opacity-40">Siguiente</button>
+            </div>
+          }
+
+          @if (unitFilter && !mode()) {
+            <button type="button" (click)="unitFilter = ''; loadList()"
+              [disabled]="busy()" class="text-xs underline">
+              Quitar filtro de unidad
+            </button>
+          }
+        </section>
+      }
+    </aside>
+
+    <div class="min-w-0 space-y-5">
+      <section class="overflow-hidden rounded-2xl border bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+          <div>
+            <h2 class="font-bold text-[#611232]">Plano geográfico WGS 84</h2>
+            <p class="text-xs text-gray-600">
+              Longitud y latitud en grados decimales. Sin mapa base externo.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-1 text-sm">
+            <button type="button" (click)="moveMap(-1, 0)"
+              aria-label="Desplazar al oeste" class="rounded border px-3 py-2">←</button>
+            <button type="button" (click)="moveMap(0, 1)"
+              aria-label="Desplazar al norte" class="rounded border px-3 py-2">↑</button>
+            <button type="button" (click)="moveMap(0, -1)"
+              aria-label="Desplazar al sur" class="rounded border px-3 py-2">↓</button>
+            <button type="button" (click)="moveMap(1, 0)"
+              aria-label="Desplazar al este" class="rounded border px-3 py-2">→</button>
+            <button type="button" (click)="zoom(0.5)"
+              aria-label="Acercar" class="rounded border px-3 py-2">+</button>
+            <button type="button" (click)="zoom(2)"
+              aria-label="Alejar" class="rounded border px-3 py-2">−</button>
+            <button type="button" (click)="fitMap()"
+              class="rounded border px-3 py-2">Ajustar</button>
+          </div>
+        </div>
+
+        <div class="bg-[#eff4f2] p-2">
+          <svg #map viewBox="0 0 900 540"
+            role="img" aria-label="Plano de coordenadas geográficas WGS 84"
+            (click)="mapClick($event, map)"
+            [class.cursor-crosshair]="geometryMode()"
+            class="block h-auto w-full select-none"
+            data-testid="ef05-map">
+
+            <rect width="900" height="540" fill="#eff4f2"></rect>
+
+            @for (line of longitudeGrid(); track $index) {
+              <line [attr.x1]="line.pixel" [attr.x2]="line.pixel"
+                y1="0" y2="540" stroke="#b5c5be" stroke-width="1"></line>
+              <text [attr.x]="line.pixel + 3" y="15"
+                fill="#4b6257" font-size="10">{{ line.value }}°</text>
+            }
+
+            @for (line of latitudeGrid(); track $index) {
+              <line x1="0" x2="900"
+                [attr.y1]="line.pixel" [attr.y2]="line.pixel"
+                stroke="#b5c5be" stroke-width="1"></line>
+              <text x="3" [attr.y]="line.pixel - 3"
+                fill="#4b6257" font-size="10">{{ line.value }}°</text>
+            }
+
+            @for (path of paths(); track $index) {
+              <path [attr.d]="path" fill="#611232" fill-opacity="0.17"
+                fill-rule="evenodd" stroke="#611232"
+                stroke-width="2" stroke-linejoin="round"></path>
+            }
+
+            @if (geometryMode()) {
+              <path [attr.d]="activePath()" fill="none"
+                stroke="#a57f2c" stroke-width="3"></path>
+
+              @for (point of activeRing(); track $index) {
+                <circle [attr.cx]="xy(point)[0]" [attr.cy]="xy(point)[1]"
+                  r="4.5" fill="#fff" stroke="#611232" stroke-width="2"
+                  (click)="$event.stopPropagation(); selectVertex($index)">
+                </circle>
+              }
+            }
+
+            <path d="M450 262V278M442 270H458"
+              fill="none" stroke="#52675e" stroke-width="1"></path>
+          </svg>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-3 border-t p-4 text-sm">
+          <label>
+            Longitud del centro
+            <input type="number" step="any" [(ngModel)]="centerLon"
+              class="mt-1 block w-36 rounded border p-2">
+          </label>
+
+          <label>
+            Latitud del centro
+            <input type="number" step="any" [(ngModel)]="centerLat"
+              class="mt-1 block w-36 rounded border p-2">
+          </label>
+
+          <button type="button" (click)="centerMap()"
+            class="rounded-lg border px-4 py-2">Centrar</button>
+
+          <span class="text-xs text-gray-500">
+            Extensión longitudinal: {{ coordinateLabel(view().span) }}°
+          </span>
+        </div>
+
+        @if (geometryMode()) {
+          <div class="space-y-4 border-t p-4">
+            <p class="text-sm text-gray-600">
+              Pulsa sobre el plano para añadir vértices. También puedes introducir coordenadas exactas.
+            </p>
+
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="text-sm">
+                Polígono
+                <select [ngModel]="polygonIndex()"
+                  (ngModelChange)="choosePolygon($event)"
+                  [disabled]="busy()"
+                  class="mt-1 block rounded border p-2">
+                  @for (item of draft(); track $index) {
+                    <option [ngValue]="$index">{{ $index + 1 }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="text-sm">
+                Anillo
+                <select [ngModel]="ringIndex()"
+                  (ngModelChange)="chooseRing($event)"
+                  [disabled]="busy()"
+                  class="mt-1 block rounded border p-2">
+                  @for (ring of draft()[polygonIndex()]; track $index) {
+                    <option [ngValue]="$index">
+                      {{ $index === 0 ? "Exterior" : "Interior " + $index }}
+                    </option>
+                  }
+                </select>
+              </label>
+
+              <button type="button" (click)="addPolygon()" [disabled]="busy()"
+                class="rounded-lg border px-3 py-2 text-sm">Añadir polígono</button>
+
+              <button type="button" (click)="addHole()" [disabled]="busy()"
+                class="rounded-lg border px-3 py-2 text-sm">Añadir interior</button>
+
+              <button type="button" (click)="removeRing()" [disabled]="busy()"
+                class="rounded-lg border px-3 py-2 text-sm text-red-700">
+                Quitar anillo
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="text-sm">
+                Longitud
+                <input type="number" step="any" [(ngModel)]="pointLon"
+                  [disabled]="busy()"
+                  class="mt-1 block w-36 rounded border p-2"
+                  data-testid="ef05-vertex-lon">
+              </label>
+
+              <label class="text-sm">
+                Latitud
+                <input type="number" step="any" [(ngModel)]="pointLat"
+                  [disabled]="busy()"
+                  class="mt-1 block w-36 rounded border p-2"
+                  data-testid="ef05-vertex-lat">
+              </label>
+
+              <button type="button" (click)="addPoint()" [disabled]="busy()"
+                class="rounded-lg bg-[#611232] px-3 py-2 text-sm text-white"
+                data-testid="ef05-add-vertex">
+                Añadir vértice
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="text-sm">
+                Número de vértice
+                <input type="number" min="1" step="1"
+                  [(ngModel)]="vertexNumber"
+                  [disabled]="busy()"
+                  class="mt-1 block w-32 rounded border p-2">
+              </label>
+
+              <button type="button" (click)="replacePoint()" [disabled]="busy()"
+                class="rounded-lg border px-3 py-2 text-sm">Modificar vértice</button>
+
+              <button type="button" (click)="removePoint()" [disabled]="busy()"
+                class="rounded-lg border px-3 py-2 text-sm">Eliminar vértice</button>
+            </div>
+
+            <p class="text-xs text-gray-600">
+              Polígonos: {{ draft().length }} |
+              Vértices del anillo: {{ activeRing().length }} |
+              Coordenadas totales con cierre: {{ vertexCount() }} / 10000
+            </p>
+
+            <details class="rounded-lg border p-3">
+              <summary class="cursor-pointer font-medium text-[#611232]">
+                Importar geometría GeoJSON
+              </summary>
+
+              <textarea [(ngModel)]="geojson" rows="5"
+                maxlength="2000000"
+                [disabled]="busy()"
+                class="mt-3 block w-full rounded-lg border p-3 font-mono text-xs"
+                aria-label="Geometría GeoJSON"
+                placeholder='{"type":"Polygon","coordinates":[...]}'
+                data-testid="ef05-import-geojson"></textarea>
+
+              <button type="button" (click)="importGeometry()"
+                [disabled]="busy()"
+                class="mt-2 rounded-lg border px-3 py-2 text-sm"
+                data-testid="ef05-import-button">
+                Cargar geometría
+              </button>
+            </details>
+          </div>
+        }
+      </section>
+
+      @if (selected(); as record) {
+        <section class="space-y-3 rounded-2xl border bg-white p-5 shadow-sm">
+          <h2 class="font-bold text-[#611232]">{{ record.codigo }} — {{ record.nombre }}</h2>
+          <p class="text-sm">{{ record.descripcion || "Sin descripción." }}</p>
+          <p class="text-sm">Unidad: {{ unitName(record.id_unidad) }}</p>
+          <p class="text-sm">
+            {{ record.activa ? "Activa" : "Inactiva" }} · Versión vigente {{ record.numero_version }}
+          </p>
+
+          @if (!mode() && !historical() && canManage()) {
+            <div class="flex flex-wrap gap-2">
+              @if (record.activa) {
+                <button type="button" (click)="beginVersion('MODIFICACION')"
+                  [disabled]="busy() || blocked()"
+                  class="rounded-lg border px-4 py-2 text-sm"
+                  data-testid="ef05-edit">Modificar</button>
+
+                <button type="button" (click)="beginVersion('DESACTIVACION')"
+                  [disabled]="busy() || blocked()"
+                  class="rounded-lg border px-4 py-2 text-sm text-red-800"
+                  data-testid="ef05-deactivate">Desactivar</button>
+              } @else {
+                <button type="button" (click)="beginVersion('REACTIVACION')"
+                  [disabled]="busy() || blocked()"
+                  class="rounded-lg border px-4 py-2 text-sm"
+                  data-testid="ef05-reactivate">Reactivar</button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (mode()) {
+        <form (ngSubmit)="save(password)"
+          class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm"
+          data-testid="ef05-form">
+
+          <h2 class="font-bold text-[#611232]">
+            {{ mode() === "CREACION" ? "Nueva geocerca" :
+               mode() === "MODIFICACION" ? "Modificar geocerca" :
+               mode() === "DESACTIVACION" ? "Desactivar geocerca" :
+               "Reactivar geocerca" }}
+          </h2>
+
+          @if (geometryMode()) {
+            <div class="grid gap-3 md:grid-cols-2">
+              <label class="block text-sm">
+                Código
+                <input name="code" [(ngModel)]="code" maxlength="50"
+                  (ngModelChange)="confirmed = false"
+                  [disabled]="busy() || mode() !== 'CREACION'"
+                  class="mt-1 block w-full rounded-lg border p-3"
+                  data-testid="ef05-code">
+              </label>
+
+              <label class="block text-sm">
+                Nombre
+                <input name="name" [(ngModel)]="name" maxlength="200"
+                  (ngModelChange)="confirmed = false"
+                  [disabled]="busy()" required
+                  class="mt-1 block w-full rounded-lg border p-3"
+                  data-testid="ef05-name">
+              </label>
+            </div>
+
+            <label class="block text-sm">
+              Unidad institucional
+              <select name="unitId" [(ngModel)]="unitId"
+                (ngModelChange)="confirmed = false"
+                [disabled]="busy()" required
+                class="mt-1 block w-full rounded-lg border p-3"
+                data-testid="ef05-unit">
+                <option value="">Seleccionar unidad</option>
+
+                @if (unitId && !unitInPage(unitId)) {
+                  <option [ngValue]="unitId">{{ unitName(unitId) }}</option>
+                }
+
+                @for (unit of units()?.data ?? []; track unit.id_unidad) {
+                  @if (unit.activa) {
+                    <option [ngValue]="unit.id_unidad">{{ unit.codigo }} — {{ unit.nombre }}</option>
+                  }
+                }
+              </select>
+            </label>
+
+            <label class="block text-sm">
+              Descripción
+              <textarea name="description" [(ngModel)]="description"
+                (ngModelChange)="confirmed = false"
+                rows="2" maxlength="1000" [disabled]="busy()"
+                class="mt-1 block w-full rounded-lg border p-3"
+                data-testid="ef05-description"></textarea>
+            </label>
+          }
+
+          @if (mode() !== "CREACION") {
+            <label class="block text-sm">
+              Motivo de la nueva versión
+              <textarea name="reason" [(ngModel)]="reason"
+                (ngModelChange)="confirmed = false"
+                maxlength="1000" rows="3" required [disabled]="busy()"
+                class="mt-1 block w-full rounded-lg border p-3"
+                data-testid="ef05-reason"></textarea>
+            </label>
+          }
+
+          @if (!geometryMode()) {
+            <p class="text-sm text-gray-600">
+              La geometría anterior se conservará sin cambios en la nueva versión.
+            </p>
+          }
+
+          <label class="block text-sm">
+            Contraseña de tu usuario SIGA
+            <input #password type="password"
+              autocomplete="current-password"
+              required [disabled]="busy()"
+              class="mt-1 block w-full rounded-lg border p-3"
+              data-testid="ef05-password">
+          </label>
+
+          <label class="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="confirmed"
+              [(ngModel)]="confirmed" [disabled]="busy()"
+              data-testid="ef05-confirm">
+            Confirmo el registro institucional de esta operación.
+          </label>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="submit"
+              [disabled]="busy() || !confirmed || blocked() || !canManage()"
+              class="rounded-lg bg-[#611232] px-5 py-3 font-semibold text-white disabled:opacity-40"
+              data-testid="ef05-save">
+              Guardar versión
+            </button>
+
+            <button type="button" (click)="password.value = ''; cancel()"
+              [disabled]="busy()"
+              class="rounded-lg border px-5 py-3"
+              data-testid="ef05-cancel">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (selected() && canHistory() && !mode()) {
+        <section class="space-y-3 rounded-2xl border bg-white p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-bold text-[#611232]">Historial de versiones</h2>
+
+            @if (historical(); as old) {
+              <button type="button" (click)="showCurrent()"
+                [disabled]="busy()" class="rounded border px-3 py-2 text-sm">
+                Ver versión vigente
+              </button>
+            }
+          </div>
+
+          @if (historical(); as old) {
+            <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              Visualizando historial: versión {{ old.numero_version }}.
+              No modifica la versión vigente.
+            </p>
+          }
+
+          @if (history(); as result) {
+            @for (version of result.data; track version.id_version) {
+              <button type="button" (click)="showHistorical(version)"
+                [disabled]="busy()"
+                class="block w-full rounded-lg border p-3 text-left text-sm hover:bg-gray-50"
+                data-testid="ef05-history-version">
+                <strong>Versión {{ version.numero_version }} — {{ version.tipo_movimiento }}</strong>
+                <span class="mt-1 block">{{ version.motivo || "Creación inicial" }}</span>
+                <span class="block text-xs text-gray-600">
+                  {{ version.vigente_desde }} —
+                  {{ version.vigente_hasta || "Vigente" }}
+                </span>
+              </button>
+            } @empty {
+              <p class="text-sm text-gray-600">No existen versiones en esta página.</p>
+            }
+
+            <div class="flex items-center justify-between text-sm">
+              <button type="button" (click)="loadHistory(result.current_page - 1)"
+                [disabled]="busy() || result.current_page <= 1"
+                class="rounded border px-3 py-2 disabled:opacity-40">Anterior</button>
+              <span>{{ result.current_page }} / {{ result.last_page }}</span>
+              <button type="button" (click)="loadHistory(result.current_page + 1)"
+                [disabled]="busy() || result.current_page >= result.last_page"
+                class="rounded border px-3 py-2 disabled:opacity-40">Siguiente</button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </div>
+</main>

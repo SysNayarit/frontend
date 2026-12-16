@@ -55,3 +55,8 @@ export const workforceAssignmentsGuard = permissionGuard(
   "estado_fuerza.unidades.ver",
   "estado_fuerza.adscripciones.ver"
 );
+
+export const workforceGeofencesGuard = permissionGuard(
+  "estado_fuerza.ver",
+  "estado_fuerza.geocercas.ver"
+);
