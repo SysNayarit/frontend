@@ -57,6 +57,7 @@ interface CadetPreview {
   matricula: string | null;
   matricula_por_emitir: boolean;
   revalidacion_en_confirmacion: boolean;
+  activacion_disponible: boolean;
   persistido: false;
 }
 
@@ -72,6 +73,12 @@ interface CadetResult {
   perfil_asignado: boolean;
   roles_asignados: number;
   credenciales_entregadas: boolean;
+  estado_acceso: string;
+  credencial_inicial: {
+    correo: string;
+    password_inicial: string;
+    mostrar_una_vez: true;
+  } | null;
   persistido: true;
 }
 
@@ -89,7 +96,8 @@ interface CadetResult {
 
       <p class="text-sm text-gray-600">
         Registro institucional de Persona, incorporacion academica
-        y Usuario. Las cuentas nuevas permanecen PENDIENTES.
+        y Usuario funcional, con rol de cadete y entrega autorizada
+        de credencial inicial.
       </p>
 
       @if (catalogLoading()) {
@@ -268,7 +276,7 @@ interface CadetResult {
 
           <p class="text-sm">
             Usuario:
-            {{ check.usuario_existente ? "Reutilizar cuenta" : "Crear cuenta PENDIENTE" }}
+            {{ check.usuario_existente ? "Reutilizar cuenta" : "Crear y habilitar cuenta de cadete" }}
           </p>
 
           <p class="text-sm">
@@ -309,6 +317,29 @@ interface CadetResult {
               Confirmo que los datos corresponden a un cadete real.
             </label>
 
+            @if (!check.usuario_existente) {
+              @if (check.activacion_disponible) {
+                <label class="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    data-testid="siga-cadete-entrega-autorizada"
+                    [checked]="deliveryDeclared()"
+                    (change)="deliveryDeclared.set($any($event.target).checked)" />
+
+                  <span>
+                    Autorizo la asignacion de ROL_CADETE,
+                    la habilitacion de la cuenta y la entrega
+                    presencial de su credencial inicial.
+                  </span>
+                </label>
+              } @else {
+                <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">
+                  Tu cuenta no cuenta con todos los permisos institucionales
+                  necesarios para completar la activacion del nuevo cadete.
+                </p>
+              }
+            }
+
             <button
               type="button"
               class="rounded-lg bg-[#611232] px-4 py-2 font-semibold
@@ -317,7 +348,7 @@ interface CadetResult {
               [disabled]="!canConfirm()"
               (click)="confirm(password)">
 
-              Confirmar registro
+              {{ check.usuario_existente ? "Confirmar registro" : "Registrar y habilitar cadete" }}
             </button>
 
           </fieldset>
@@ -326,10 +357,14 @@ interface CadetResult {
 
       @if (result(); as saved) {
         <div
-          role="status"
-          class="space-y-2 rounded-lg border border-green-300 bg-green-50 p-4">
+          class="space-y-3 rounded-lg border border-green-300 bg-green-50 p-4"
+          data-testid="siga-cadete-resultado">
 
-          <h3 class="font-bold">Registro institucional confirmado</h3>
+          <h3 class="font-bold">
+            {{ saved.credenciales_entregadas
+              ? "Cadete registrado y usuario habilitado"
+              : "Registro institucional confirmado" }}
+          </h3>
 
           <p>Matricula: {{ saved.matricula }}</p>
 
@@ -340,15 +375,73 @@ interface CadetResult {
 
           <p>
             Usuario:
-            {{ saved.usuario_creado ? "Creado - PENDIENTE" : "Reutilizado" }}
+            {{ saved.usuario_creado ? "Creado" : "Reutilizado" }}
           </p>
 
+          <p>Estado de acceso: {{ saved.estado_acceso }}</p>
           <p>Perfil: {{ saved.perfil }}</p>
-          <p>No se asignaron roles ni se entregaron credenciales.</p>
+
+          @if (saved.credenciales_entregadas) {
+            <p>Rol: ROL_CADETE</p>
+
+            @if (saved.credencial_inicial; as credential) {
+              <div
+                class="space-y-3 rounded-lg border border-amber-400 bg-white p-4"
+                data-testid="siga-cadete-credencial-inicial">
+
+                <h4 class="font-semibold text-[#611232]">
+                  Credencial inicial de acceso a SIGA
+                </h4>
+
+                <p class="text-sm">
+                  Entrega personalmente esta credencial al cadete.
+                  La contrasena no volvera a mostrarse.
+                  No cierres la pantalla antes de entregarla.
+                </p>
+
+                <label class="block text-sm">
+                  Usuario institucional
+                  <input
+                    readonly
+                    autocomplete="off"
+                    class="mt-1 w-full rounded-lg border p-2"
+                    [value]="credential.correo" />
+                </label>
+
+                <label class="block text-sm">
+                  Contrasena inicial
+                  <input
+                    readonly
+                    autocomplete="off"
+                    class="mt-1 w-full rounded-lg border p-2 font-mono"
+                    [value]="credential.password_inicial" />
+                </label>
+
+                <button
+                  type="button"
+                  class="rounded-lg bg-[#611232] px-4 py-2 font-semibold text-white"
+                  data-testid="siga-cadete-finalizar-entrega"
+                  (click)="acknowledgeCredential()">
+
+                  Confirmar entrega y ocultar credencial
+                </button>
+              </div>
+            } @else {
+              <p role="status" class="text-sm">
+                La credencial inicial ha sido retirada de esta pantalla.
+              </p>
+            }
+          } @else {
+            <p class="text-sm">
+              La cuenta existente conserva su estado de acceso.
+              No se emitio una nueva credencial.
+            </p>
+          }
 
           <button
             type="button"
-            class="rounded-lg border px-4 py-2"
+            class="rounded-lg border px-4 py-2 disabled:opacity-50"
+            [disabled]="busy() || saved.credencial_inicial !== null"
             (click)="clear()">
 
             Registrar otro cadete
@@ -379,6 +472,7 @@ export class AcademicIndividualCadetComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   readonly declared = signal(false);
+  readonly deliveryDeclared = signal(false);
   readonly passwordPresent = signal(false);
 
   readonly preview = signal<CadetPreview | null>(null);
@@ -448,7 +542,14 @@ export class AcademicIndividualCadetComponent implements OnInit {
     this.canPreview() &&
     this.preview() !== null &&
     this.declared() &&
-    this.passwordPresent()
+    this.passwordPresent() &&
+    (
+      this.preview()?.usuario_existente === true ||
+      (
+        this.preview()?.activacion_disponible === true &&
+        this.deliveryDeclared()
+      )
+    )
   );
 
   ngOnInit(): void {
@@ -565,6 +666,7 @@ export class AcademicIndividualCadetComponent implements OnInit {
   private invalidatePreview(): void {
     this.preview.set(null);
     this.declared.set(false);
+    this.deliveryDeclared.set(false);
     this.passwordPresent.set(false);
   }
 
@@ -625,7 +727,8 @@ export class AcademicIndividualCadetComponent implements OnInit {
         data.origen_registro !== "INDIVIDUAL" ||
         typeof data.persona_existente !== "boolean" ||
         typeof data.usuario_existente !== "boolean" ||
-        typeof data.incorporacion_existente !== "boolean"
+        typeof data.incorporacion_existente !== "boolean" ||
+        typeof data.activacion_disponible !== "boolean"
       ) {
         throw new Error("Prevalidacion inconsistente.");
       }
@@ -643,8 +746,12 @@ export class AcademicIndividualCadetComponent implements OnInit {
       return;
     }
 
+    const activate = this.preview()?.usuario_existente === false;
+
     if (!window.confirm(
-      "Autorizar el registro institucional de este cadete real?"
+      activate
+        ? "Autorizar registro, habilitacion y entrega presencial de credencial de este cadete real?"
+        : "Autorizar el registro institucional de este cadete real?"
     )) {
       return;
     }
@@ -671,6 +778,10 @@ export class AcademicIndividualCadetComponent implements OnInit {
                 ...this.payload(),
                 confirmacion: "INCORPORAR_CADETE_REAL",
                 declaracion_origen: "DATOS_INSTITUCIONALES_REALES",
+                activar_cuenta: activate,
+                ...(activate ? {
+                  entrega_presencial_confirmada: true,
+                } : {}),
               }
             );
           })
@@ -686,8 +797,25 @@ export class AcademicIndividualCadetComponent implements OnInit {
         !data.matricula ||
         !data.id_incorporacion ||
         data.perfil !== "PERFIL_CADETE" ||
-        data.roles_asignados !== 0 ||
-        data.credenciales_entregadas !== false
+        data.usuario_creado !== activate ||
+        data.usuario_reutilizado !== !activate ||
+        data.roles_asignados !== (activate ? 1 : 0) ||
+        data.credenciales_entregadas !== activate ||
+        typeof data.estado_acceso !== "string" ||
+        (
+          activate
+            ? (
+                data.estado_acceso !== "HABILITADO" ||
+                data.credencial_inicial?.mostrar_una_vez !== true ||
+                data.credencial_inicial?.correo !==
+                  data.matricula.toLowerCase() + "@institucion.mx" ||
+                typeof data.credencial_inicial?.password_inicial !== "string" ||
+                !/^[a-f0-9]{40}$/.test(
+                  data.credencial_inicial?.password_inicial ?? ""
+                )
+              )
+            : data.credencial_inicial !== null
+        )
       ) {
         throw new Error("Confirmacion inconsistente.");
       }
@@ -720,8 +848,32 @@ export class AcademicIndividualCadetComponent implements OnInit {
     }
   }
 
+  acknowledgeCredential(): void {
+    if (
+      this.busy() ||
+      !this.result()?.credencial_inicial
+    ) {
+      return;
+    }
+
+    if (!window.confirm(
+      "Confirma que entregaste la credencial. No volvera a mostrarse."
+    )) {
+      return;
+    }
+
+    this.result.update(value => value
+      ? { ...value, credencial_inicial: null }
+      : null
+    );
+  }
+
   clear(): void {
-    if (this.busy() || this.uncertain()) {
+    if (
+      this.busy() ||
+      this.uncertain() ||
+      this.result()?.credencial_inicial
+    ) {
       return;
     }
 
