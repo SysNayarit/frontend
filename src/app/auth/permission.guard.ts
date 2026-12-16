@@ -60,3 +60,8 @@ export const workforceGeofencesGuard = permissionGuard(
   "estado_fuerza.ver",
   "estado_fuerza.geocercas.ver"
 );
+
+export const workforceRoutesGuard = permissionGuard(
+  "estado_fuerza.ver",
+  "estado_fuerza.rutas.ver"
+);

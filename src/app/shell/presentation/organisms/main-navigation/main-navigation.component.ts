@@ -124,6 +124,14 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
                 <span>Geocercas</span>
               </a>
             }
+            @if (hasPermission("estado_fuerza.rutas.ver")) {
+              <a routerLink="/estado-fuerza/rutas"
+                routerLinkActive="bg-[#611232] text-white shadow-sm"
+                class="siga-focus flex items-center gap-3 rounded-lg border px-3 py-3 text-sm font-semibold text-[#611232]"
+                data-testid="workforce-routes-navigation">
+                <span>Rutas</span>
+              </a>
+            }
           </section>
         }
         @if (hasPermission("eventos.ver")) {

@@ -1,4 +1,4 @@
-import { institutionalAssistantGuard, workforceViewGuard, workforceAssignmentsGuard, workforceGeofencesGuard } from "./auth/permission.guard";
+import { institutionalAssistantGuard, workforceViewGuard, workforceAssignmentsGuard, workforceGeofencesGuard, workforceRoutesGuard } from "./auth/permission.guard";
 import { Routes } from "@angular/router";
 import { academicTrainersViewGuard } from "./auth/permission.guard";
 import { AccessStatusPageComponent } from "./auth/access-status-page.component";
@@ -74,6 +74,13 @@ export const routes: Routes = [
           import("./estado-fuerza/presentation/pages/workforce-geofences-page.component")
             .then(m => m.WorkforceGeofencesPageComponent),
         canActivate: [workforceGeofencesGuard],
+      },
+      {
+        path: "estado-fuerza/rutas",
+        loadComponent: () =>
+          import("./estado-fuerza/presentation/pages/workforce-routes-page.component")
+            .then(m => m.WorkforceRoutesPageComponent),
+        canActivate: [workforceRoutesGuard],
       },
       {
         path: "eventos/gestion",
