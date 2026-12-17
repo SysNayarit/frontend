@@ -65,3 +65,9 @@ export const workforceRoutesGuard = permissionGuard(
   "estado_fuerza.ver",
   "estado_fuerza.rutas.ver"
 );
+
+
+export const workforceMonitoringGuard = permissionGuard(
+  "estado_fuerza.ver",
+  "estado_fuerza.monitoreo.catalogo.ver"
+);

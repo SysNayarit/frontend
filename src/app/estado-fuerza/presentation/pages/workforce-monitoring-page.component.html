@@ -1,0 +1,524 @@
+<section class="mx-auto max-w-screen-2xl space-y-5 p-4 md:p-6"
+  data-testid="ef06-monitoring-page">
+
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-[#611232]">
+        Monitoreo institucional
+      </h1>
+      <p class="mt-1 text-sm text-gray-600">
+        Registro de activos, dispositivos y autorizaciones.
+      </p>
+    </div>
+
+    <button type="button"
+      (click)="loadUnits()"
+      [disabled]="busy() || !canRead()"
+      class="rounded-lg border bg-white px-4 py-2 text-sm font-semibold text-[#611232] disabled:opacity-50"
+      data-testid="ef06-refresh">
+      Actualizar unidades
+    </button>
+  </header>
+
+  <div class="rounded-xl border border-amber-200 bg-[#faf7f0] p-3 text-sm text-[#611232]">
+    Recepción de coordenadas no habilitada. Esta sección administra
+    exclusivamente el registro de activos institucionales y sus autorizaciones.
+  </div>
+
+  @if (error()) {
+    <p role="alert"
+      class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+      data-testid="ef06-error">{{ error() }}</p>
+  }
+
+  @if (notice()) {
+    <p role="status"
+      class="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+      data-testid="ef06-notice">{{ notice() }}</p>
+  }
+
+  @if (busy()) {
+    <p role="status" class="text-sm text-gray-600">
+      Procesando solicitud institucional…
+    </p>
+  }
+
+  @if (canRead()) {
+
+    <div class="grid gap-4 xl:grid-cols-3">
+
+      <section class="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
+        <h2 class="font-bold text-[#611232]">Unidades</h2>
+
+        @if (units(); as p) {
+          <p class="text-xs text-gray-500">{{ p.total }} unidades disponibles</p>
+
+          @for (u of p.data; track u.id_unidad) {
+            <button type="button"
+              (click)="selectUnit(u)"
+              [disabled]="busy()"
+              [attr.aria-pressed]="unit()?.id_unidad === u.id_unidad"
+              [class.border-[#611232]]="unit()?.id_unidad === u.id_unidad"
+              [class.bg-[#faf7f0]]="unit()?.id_unidad === u.id_unidad"
+              class="block w-full rounded-lg border p-3 text-left"
+              data-testid="ef06-unit-row">
+              <span class="block text-sm font-semibold">{{ u.nombre }}</span>
+              <span class="text-xs text-gray-600">
+                {{ u.codigo }} · {{ u.activa ? "Activa" : "Inactiva" }}
+              </span>
+            </button>
+          } @empty {
+            <p class="text-sm text-gray-500">
+              No existen unidades disponibles dentro de tu alcance.
+            </p>
+          }
+
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <button type="button"
+              [disabled]="busy() || p.current_page <= 1"
+              (click)="loadUnits(p.current_page - 1)">Anterior</button>
+            <span>{{ p.current_page }} / {{ p.last_page }}</span>
+            <button type="button"
+              [disabled]="busy() || p.current_page >= p.last_page"
+              (click)="loadUnits(p.current_page + 1)">Siguiente</button>
+          </div>
+        }
+      </section>
+
+      <section class="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
+        <h2 class="font-bold text-[#611232]">Activos institucionales</h2>
+
+        @if (unit(); as selectedUnit) {
+          <p class="text-sm text-gray-600">
+            {{ selectedUnit.nombre }}
+          </p>
+
+          @if (assets(); as p) {
+            @for (a of p.data; track a.id_activo) {
+              <button type="button"
+                (click)="selectAsset(a)"
+                [disabled]="busy()"
+                [attr.aria-pressed]="asset()?.id_activo === a.id_activo"
+                [class.border-[#611232]]="asset()?.id_activo === a.id_activo"
+                [class.bg-[#faf7f0]]="asset()?.id_activo === a.id_activo"
+                class="block w-full rounded-lg border p-3 text-left"
+                data-testid="ef06-asset-row">
+                <span class="block text-sm font-semibold">{{ a.nombre }}</span>
+                <span class="text-xs text-gray-600">
+                  {{ a.codigo }} · {{ typeLabel(a.tipo) }}
+                </span>
+              </button>
+            } @empty {
+              <p class="text-sm text-gray-500">Sin activos registrados.</p>
+            }
+
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <button type="button"
+                [disabled]="busy() || p.current_page <= 1"
+                (click)="loadAssets(p.current_page - 1)">Anterior</button>
+              <span>{{ p.current_page }} / {{ p.last_page }}</span>
+              <button type="button"
+                [disabled]="busy() || p.current_page >= p.last_page"
+                (click)="loadAssets(p.current_page + 1)">Siguiente</button>
+            </div>
+          }
+
+          @if (canCatalog() && selectedUnit.activa && assets()) {
+            <fieldset [disabled]="busy()"
+              class="space-y-3 rounded-lg border bg-gray-50 p-3">
+              <legend class="px-1 text-sm font-semibold text-[#611232]">
+                Registrar activo
+              </legend>
+
+              <label class="block text-sm">
+                Código institucional
+                <input [(ngModel)]="assetCode"
+                  (ngModelChange)="confirmAsset = false"
+                  maxlength="50"
+                  class="mt-1 block w-full rounded-lg border bg-white p-2"
+                  data-testid="ef06-asset-code">
+              </label>
+
+              <label class="block text-sm">
+                Nombre del activo
+                <input [(ngModel)]="assetName"
+                  (ngModelChange)="confirmAsset = false"
+                  maxlength="200"
+                  class="mt-1 block w-full rounded-lg border bg-white p-2"
+                  data-testid="ef06-asset-name">
+              </label>
+
+              <label class="block text-sm">
+                Tipo
+                <select [(ngModel)]="assetType"
+                  (ngModelChange)="confirmAsset = false"
+                  class="mt-1 block w-full rounded-lg border bg-white p-2"
+                  data-testid="ef06-asset-type">
+                  <option value="VEHICULO_INSTITUCIONAL">Vehículo institucional</option>
+                  <option value="EQUIPO_INSTITUCIONAL">Equipo institucional</option>
+                </select>
+              </label>
+
+              <label class="block text-sm">
+                Contraseña SIGA
+                <input #secret type="password"
+                  autocomplete="current-password"
+                  class="mt-1 block w-full rounded-lg border bg-white p-2"
+                  data-testid="ef06-asset-password">
+              </label>
+
+              <label class="flex items-start gap-2 text-sm">
+                <input type="checkbox" [(ngModel)]="confirmAsset"
+                  data-testid="ef06-asset-confirm">
+                Confirmo que este activo pertenece a la institución.
+              </label>
+
+              <button type="button"
+                (click)="saveAsset(secret)"
+                [disabled]="busy() || !confirmAsset"
+                class="w-full rounded-lg bg-[#611232] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                data-testid="ef06-asset-save">
+                Registrar activo
+              </button>
+            </fieldset>
+          }
+        } @else {
+          <p class="text-sm text-gray-500">Selecciona una unidad.</p>
+        }
+      </section>
+
+      <section class="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
+        <h2 class="font-bold text-[#611232]">Dispositivos</h2>
+
+        @if (asset(); as selectedAsset) {
+          <p class="text-sm text-gray-600">
+            {{ selectedAsset.codigo }} · {{ selectedAsset.nombre }}
+          </p>
+
+          @if (devices(); as p) {
+            @for (d of p.data; track d.id_dispositivo) {
+              <button type="button"
+                (click)="selectDevice(d)"
+                [disabled]="busy()"
+                [attr.aria-pressed]="device()?.id_dispositivo === d.id_dispositivo"
+                [class.border-[#611232]]="device()?.id_dispositivo === d.id_dispositivo"
+                [class.bg-[#faf7f0]]="device()?.id_dispositivo === d.id_dispositivo"
+                class="block w-full rounded-lg border p-3 text-left"
+                data-testid="ef06-device-row">
+                <span class="block text-sm font-semibold">{{ d.codigo }}</span>
+                <span class="text-xs text-gray-600">{{ typeLabel(d.tipo) }}</span>
+              </button>
+            } @empty {
+              <p class="text-sm text-gray-500">
+                Sin dispositivos vinculados.
+              </p>
+            }
+
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <button type="button"
+                [disabled]="busy() || p.current_page <= 1"
+                (click)="loadDevices(p.current_page - 1)">Anterior</button>
+              <span>{{ p.current_page }} / {{ p.last_page }}</span>
+              <button type="button"
+                [disabled]="busy() || p.current_page >= p.last_page"
+                (click)="loadDevices(p.current_page + 1)">Siguiente</button>
+            </div>
+          }
+
+          @if (canCatalog() && unit()?.activa && devices()) {
+            <fieldset [disabled]="busy()"
+              class="space-y-3 rounded-lg border bg-gray-50 p-3">
+              <legend class="px-1 text-sm font-semibold text-[#611232]">
+                Vincular dispositivo
+              </legend>
+
+              <label class="block text-sm">
+                Código institucional
+                <input [(ngModel)]="deviceCode"
+                  (ngModelChange)="confirmDevice = false"
+                  maxlength="50"
+                  class="mt-1 block w-full rounded-lg border bg-white p-2"
+                  data-testid="ef06-device-code">
+              </label>
+
+              <label class="block text-sm">
+                Tipo
+                <select [(ngModel)]="deviceType"
+                  (ngModelChange)="confirmDevice = false"
+                  class="mt-1 block w-full rounded-lg border bg-white p-2"
+                  data-testid="ef06-device-type">
+                  <option value="GPS_INSTITUCIONAL">GPS institucional</option>
+                  <option value="DISPOSITIVO_INSTITUCIONAL">
+                    Dispositivo institucional
+                  </option>
+                </select>
+              </label>
+
+              <label class="block text-sm">
+                Contraseña SIGA
+                <input #secret type="password"
+                  autocomplete="current-password"
+                  class="mt-1 block w-full rounded-lg border bg-white p-2"
+                  data-testid="ef06-device-password">
+              </label>
+
+              <label class="flex items-start gap-2 text-sm">
+                <input type="checkbox" [(ngModel)]="confirmDevice"
+                  data-testid="ef06-device-confirm">
+                Confirmo el vínculo institucional de este dispositivo.
+              </label>
+
+              <button type="button"
+                (click)="saveDevice(secret)"
+                [disabled]="busy() || !confirmDevice"
+                class="w-full rounded-lg bg-[#611232] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                data-testid="ef06-device-save">
+                Vincular dispositivo
+              </button>
+            </fieldset>
+          }
+        } @else {
+          <p class="text-sm text-gray-500">Selecciona un activo institucional.</p>
+        }
+      </section>
+    </div>
+
+    @if (device(); as selectedDevice) {
+      @if (canReadAuth()) {
+        <section class="space-y-4 rounded-xl border bg-white p-5 shadow-sm"
+          data-testid="ef06-authorization-panel">
+
+          <header class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-[#611232]">Autorizaciones</h2>
+              <p class="text-sm text-gray-600">Dispositivo {{ selectedDevice.codigo }}</p>
+            </div>
+
+            <button type="button"
+              (click)="loadAuthorizations()"
+              [disabled]="busy()"
+              class="rounded-lg border px-3 py-2 text-sm">
+              Actualizar autorizaciones
+            </button>
+          </header>
+
+          @if (authorizations(); as p) {
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[720px] text-left text-sm">
+                <thead class="border-b bg-gray-50 text-gray-600">
+                  <tr>
+                    <th class="p-3">Referencia y finalidad</th>
+                    <th class="p-3">Vigencia</th>
+                    <th class="p-3">Retención</th>
+                    <th class="p-3">Estado</th>
+                    <th class="p-3">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (a of p.data; track a.id_autorizacion) {
+                    <tr class="border-b" data-testid="ef06-authorization-row">
+                      <td class="p-3">
+                        <strong>{{ a.referencia_autorizacion }}</strong>
+                        <span class="block text-xs text-gray-600">
+                          {{ typeLabel(a.finalidad) }}
+                        </span>
+                      </td>
+                      <td class="p-3">
+                        <span class="block">{{ dateLabel(a.vigente_desde) }}</span>
+                        <span class="block text-xs">Hasta {{ dateLabel(a.vigente_hasta) }}</span>
+                      </td>
+                      <td class="p-3">{{ a.retencion_dias }} días</td>
+                      <td class="p-3">
+                        <span
+                          [class.text-green-700]="a.estado === 'VIGENTE'"
+                          [class.text-red-700]="a.estado === 'REVOCADA'"
+                          class="font-semibold"
+                          data-testid="ef06-authorization-state">
+                          {{ a.estado }}
+                        </span>
+                        @if (a.revocada_en) {
+                          <span class="block text-xs text-gray-500">
+                            {{ dateLabel(a.revocada_en) }}
+                          </span>
+                        }
+                      </td>
+                      <td class="p-3">
+                        @if (canAuthorize() && a.estado !== "REVOCADA") {
+                          <button type="button"
+                            (click)="beginRevocation(a)"
+                            [disabled]="busy()"
+                            class="rounded-lg border border-red-300 px-3 py-2 text-red-700"
+                            data-testid="ef06-revoke-begin">Revocar</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5" class="p-4 text-gray-500">
+                        No existen autorizaciones registradas.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <button type="button"
+                [disabled]="busy() || p.current_page <= 1"
+                (click)="loadAuthorizations(p.current_page - 1)">Anterior</button>
+              <span>{{ p.current_page }} / {{ p.last_page }}</span>
+              <button type="button"
+                [disabled]="busy() || p.current_page >= p.last_page"
+                (click)="loadAuthorizations(p.current_page + 1)">Siguiente</button>
+            </div>
+
+            @if (canAuthorize() && unit()?.activa && !revokeTarget()) {
+              <fieldset [disabled]="busy()"
+                class="space-y-4 rounded-lg border bg-gray-50 p-4">
+
+                <legend class="px-2 font-semibold text-[#611232]">
+                  Autorizar periodo
+                </legend>
+
+                <div class="grid gap-3 md:grid-cols-2">
+                  <label class="block text-sm">
+                    Finalidad autorizada
+                    <select [(ngModel)]="purpose"
+                      (ngModelChange)="confirmAuthorization = false; noticeConfirmed = false"
+                      class="mt-1 block w-full rounded-lg border bg-white p-2"
+                      data-testid="ef06-authorization-purpose">
+                      <option value="OPERACION_LOGISTICA">Operación logística</option>
+                      <option value="RESGUARDO_ACTIVOS">Resguardo de activos</option>
+                      <option value="MANTENIMIENTO">Mantenimiento</option>
+                    </select>
+                  </label>
+
+                  <label class="block text-sm">
+                    Referencia de autorización institucional
+                    <input [(ngModel)]="reference"
+                      (ngModelChange)="confirmAuthorization = false; noticeConfirmed = false"
+                      maxlength="100"
+                      class="mt-1 block w-full rounded-lg border bg-white p-2"
+                      data-testid="ef06-authorization-reference">
+                  </label>
+
+                  <label class="block text-sm">
+                    Duración en minutos (1 a 1440)
+                    <input type="number" min="1" max="1440" step="1"
+                      [(ngModel)]="duration"
+                      (ngModelChange)="confirmAuthorization = false; noticeConfirmed = false"
+                      class="mt-1 block w-full rounded-lg border bg-white p-2"
+                      data-testid="ef06-authorization-duration">
+                  </label>
+
+                  <label class="block text-sm">
+                    Retención autorizada (1 a 30 días)
+                    <input type="number" min="1" max="30" step="1"
+                      [(ngModel)]="retention"
+                      (ngModelChange)="confirmAuthorization = false; noticeConfirmed = false"
+                      class="mt-1 block w-full rounded-lg border bg-white p-2"
+                      data-testid="ef06-authorization-retention">
+                  </label>
+                </div>
+
+                <label class="flex items-start gap-2 text-sm">
+                  <input type="checkbox"
+                    [(ngModel)]="noticeConfirmed"
+                    (ngModelChange)="confirmAuthorization = false"
+                    data-testid="ef06-authorization-notice">
+                  Confirmo que el aviso institucional correspondiente fue comunicado.
+                </label>
+
+                <label class="block text-sm">
+                  Contraseña SIGA
+                  <input #secret type="password"
+                    autocomplete="current-password"
+                    class="mt-1 block w-full rounded-lg border bg-white p-2"
+                    data-testid="ef06-authorization-password">
+                </label>
+
+                <label class="flex items-start gap-2 text-sm">
+                  <input type="checkbox"
+                    [(ngModel)]="confirmAuthorization"
+                    data-testid="ef06-authorization-confirm">
+                  Confirmo la autorización del periodo indicado.
+                </label>
+
+                <button type="button"
+                  (click)="saveAuthorization(secret)"
+                  [disabled]="busy() || !confirmAuthorization || !noticeConfirmed"
+                  class="rounded-lg bg-[#611232] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  data-testid="ef06-authorization-save">
+                  Registrar autorización
+                </button>
+              </fieldset>
+            }
+
+            @if (revokeTarget(); as target) {
+              @if (canAuthorize()) {
+                <fieldset [disabled]="busy()"
+                  class="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4">
+
+                  <legend class="px-2 font-semibold text-red-800">
+                    Revocar autorización
+                  </legend>
+
+                  <p class="text-sm">
+                    {{ target.referencia_autorizacion }}
+                  </p>
+
+                  <label class="block text-sm">
+                    Motivo de revocación
+                    <textarea [(ngModel)]="reason"
+                      (ngModelChange)="confirmRevocation = false"
+                      maxlength="500" rows="3"
+                      class="mt-1 block w-full rounded-lg border bg-white p-2"
+                      data-testid="ef06-revoke-reason"></textarea>
+                  </label>
+
+                  <label class="block text-sm">
+                    Contraseña SIGA
+                    <input #secret type="password"
+                      autocomplete="current-password"
+                      class="mt-1 block w-full rounded-lg border bg-white p-2"
+                      data-testid="ef06-revoke-password">
+                  </label>
+
+                  <label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox"
+                      [(ngModel)]="confirmRevocation"
+                      data-testid="ef06-revoke-confirm">
+                    Confirmo la revocación. El historial se conservará.
+                  </label>
+
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button"
+                      (click)="saveRevocation(secret)"
+                      [disabled]="busy() || !confirmRevocation"
+                      class="rounded-lg bg-red-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      data-testid="ef06-revoke-save">
+                      Confirmar revocación
+                    </button>
+
+                    <button type="button"
+                      (click)="cancelRevocation()"
+                      [disabled]="busy()"
+                      class="rounded-lg border bg-white px-4 py-2 text-sm">
+                      Cancelar
+                    </button>
+                  </div>
+                </fieldset>
+              }
+            }
+          }
+        </section>
+      }
+    }
+
+  } @else {
+    <p class="rounded-lg border bg-white p-4 text-sm">
+      No cuentas con permisos efectivos para consultar el registro.
+    </p>
+  }
+</section>
