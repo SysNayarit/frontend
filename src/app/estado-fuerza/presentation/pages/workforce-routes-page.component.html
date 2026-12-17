@@ -10,7 +10,7 @@
 
     @if (canManage()) {
       <button type="button" (click)="beginCreate()"
-        [disabled]="busy() || !!mode() || blocked()"
+        [disabled]="busy() || checkpointLocked() || !!mode() || blocked()"
         class="rounded-lg bg-[#611232] px-4 py-3 font-semibold text-white disabled:opacity-40"
         data-testid="ef05-route-new-route">
         Nueva ruta
@@ -48,7 +48,7 @@
         <label class="block text-sm font-medium">
           Código o nombre
           <input name="search" [(ngModel)]="search" maxlength="100"
-            [disabled]="busy() || !!mode()"
+            [disabled]="busy() || checkpointLocked() || !!mode()"
             class="mt-1 w-full rounded-lg border p-2.5"
             data-testid="ef05-route-search">
         </label>
@@ -56,7 +56,7 @@
         <label class="block text-sm font-medium">
           Estado
           <select name="state" [(ngModel)]="state"
-            [disabled]="busy() || !!mode()"
+            [disabled]="busy() || checkpointLocked() || !!mode()"
             class="mt-1 w-full rounded-lg border p-2.5">
             <option value="TODAS">Todas</option>
             <option value="ACTIVA">Activas</option>
@@ -64,7 +64,7 @@
           </select>
         </label>
 
-        <button type="submit" [disabled]="busy() || !!mode()"
+        <button type="submit" [disabled]="busy() || checkpointLocked() || !!mode()"
           class="w-full rounded-lg border px-3 py-2.5 font-medium text-[#611232] disabled:opacity-40"
           data-testid="ef05-route-refresh">
           Consultar
@@ -76,7 +76,7 @@
 
         @for (item of result.data; track item.id_ruta) {
           <button type="button" (click)="select(item)"
-            [disabled]="busy() || !!mode()"
+            [disabled]="busy() || checkpointLocked() || !!mode()"
             [attr.aria-pressed]="selected()?.id_ruta === item.id_ruta"
             class="block w-full rounded-xl border p-3 text-left hover:bg-gray-50 disabled:opacity-50"
             data-testid="ef05-route-route-row">
@@ -94,11 +94,11 @@
 
         <div class="flex items-center justify-between gap-2 text-xs">
           <button type="button" (click)="loadList(result.current_page - 1)"
-            [disabled]="busy() || !!mode() || result.current_page <= 1"
+            [disabled]="busy() || checkpointLocked() || !!mode() || result.current_page <= 1"
             class="rounded border p-2 disabled:opacity-40">Anterior</button>
           <span>{{ result.current_page }} / {{ result.last_page }}</span>
           <button type="button" (click)="loadList(result.current_page + 1)"
-            [disabled]="busy() || !!mode() || result.current_page >= result.last_page"
+            [disabled]="busy() || checkpointLocked() || !!mode() || result.current_page >= result.last_page"
             class="rounded border p-2 disabled:opacity-40">Siguiente</button>
         </div>
       }
@@ -110,10 +110,10 @@
           <form (ngSubmit)="loadUnits()" class="flex gap-2">
             <input name="unitSearch" [(ngModel)]="unitSearch" maxlength="100"
               placeholder="Buscar unidad" aria-label="Buscar unidad"
-              [disabled]="busy()"
+              [disabled]="busy() || checkpointLocked()"
               class="min-w-0 flex-1 rounded-lg border p-2"
               data-testid="ef05-route-unit-search">
-            <button type="submit" [disabled]="busy()"
+            <button type="submit" [disabled]="busy() || checkpointLocked()"
               class="rounded-lg border px-3">Buscar</button>
           </form>
 
@@ -127,14 +127,14 @@
                   @if (geometryMode()) {
                     <button type="button"
                       (click)="unitId = unit.id_unidad; confirmed = false"
-                      [disabled]="busy()"
+                      [disabled]="busy() || checkpointLocked()"
                       class="text-xs font-semibold text-[#611232] underline">
                       Seleccionar unidad
                     </button>
                   } @else if (!mode()) {
                     <button type="button"
                       (click)="unitFilter = unit.id_unidad; loadList()"
-                      [disabled]="busy()"
+                      [disabled]="busy() || checkpointLocked()"
                       class="text-xs font-semibold text-[#611232] underline">
                       Filtrar catálogo
                     </button>
@@ -147,18 +147,18 @@
 
             <div class="flex justify-between gap-2 text-xs">
               <button type="button" (click)="loadUnits(result.current_page - 1)"
-                [disabled]="busy() || result.current_page <= 1"
+                [disabled]="busy() || checkpointLocked() || result.current_page <= 1"
                 class="rounded border p-2 disabled:opacity-40">Anterior</button>
               <span>{{ result.current_page }} / {{ result.last_page }}</span>
               <button type="button" (click)="loadUnits(result.current_page + 1)"
-                [disabled]="busy() || result.current_page >= result.last_page"
+                [disabled]="busy() || checkpointLocked() || result.current_page >= result.last_page"
                 class="rounded border p-2 disabled:opacity-40">Siguiente</button>
             </div>
           }
 
           @if (unitFilter && !mode()) {
             <button type="button" (click)="unitFilter = ''; loadList()"
-              [disabled]="busy()" class="text-xs underline">
+              [disabled]="busy() || checkpointLocked()" class="text-xs underline">
               Quitar filtro de unidad
             </button>
           }
@@ -313,7 +313,7 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" (click)="reverseDirection()"
-                [disabled]="busy() || vertexCount() < 2"
+                [disabled]="busy() || checkpointLocked() || vertexCount() < 2"
                 class="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
                 data-testid="ef05-route-reverse">
                 Invertir sentido
@@ -324,7 +324,7 @@
               <label class="text-sm">
                 Longitud
                 <input type="number" step="any" [(ngModel)]="pointLon"
-                  [disabled]="busy()"
+                  [disabled]="busy() || checkpointLocked()"
                   class="mt-1 block w-36 rounded border p-2"
                   data-testid="ef05-route-vertex-lon">
               </label>
@@ -332,12 +332,12 @@
               <label class="text-sm">
                 Latitud
                 <input type="number" step="any" [(ngModel)]="pointLat"
-                  [disabled]="busy()"
+                  [disabled]="busy() || checkpointLocked()"
                   class="mt-1 block w-36 rounded border p-2"
                   data-testid="ef05-route-vertex-lat">
               </label>
 
-              <button type="button" (click)="addPoint()" [disabled]="busy()"
+              <button type="button" (click)="addPoint()" [disabled]="busy() || checkpointLocked()"
                 class="rounded-lg bg-[#611232] px-3 py-2 text-sm text-white"
                 data-testid="ef05-route-add-vertex">
                 Añadir vértice
@@ -349,14 +349,14 @@
                 Número de vértice
                 <input type="number" min="1" step="1"
                   [(ngModel)]="vertexNumber"
-                  [disabled]="busy()"
+                  [disabled]="busy() || checkpointLocked()"
                   class="mt-1 block w-32 rounded border p-2">
               </label>
 
-              <button type="button" (click)="replacePoint()" [disabled]="busy()"
+              <button type="button" (click)="replacePoint()" [disabled]="busy() || checkpointLocked()"
                 class="rounded-lg border px-3 py-2 text-sm">Modificar vértice</button>
 
-              <button type="button" (click)="removePoint()" [disabled]="busy()"
+              <button type="button" (click)="removePoint()" [disabled]="busy() || checkpointLocked()"
                 class="rounded-lg border px-3 py-2 text-sm">Eliminar vértice</button>
             </div>
 
@@ -385,14 +385,14 @@
 
               <textarea [(ngModel)]="geojson" rows="5"
                 maxlength="2000000"
-                [disabled]="busy()"
+                [disabled]="busy() || checkpointLocked()"
                 class="mt-3 block w-full rounded-lg border p-3 font-mono text-xs"
                 aria-label="Geometría GeoJSON"
                 placeholder='{"type":"LineString","coordinates":[[0,0],[0.01,0.01]]}'
                 data-testid="ef05-route-import-geojson"></textarea>
 
               <button type="button" (click)="importGeometry()"
-                [disabled]="busy()"
+                [disabled]="busy() || checkpointLocked()"
                 class="mt-2 rounded-lg border px-3 py-2 text-sm"
                 data-testid="ef05-route-import-button">
                 Cargar geometría
@@ -415,17 +415,17 @@
             <div class="flex flex-wrap gap-2">
               @if (record.activa) {
                 <button type="button" (click)="beginVersion('MODIFICACION')"
-                  [disabled]="busy() || blocked()"
+                  [disabled]="busy() || checkpointLocked() || blocked()"
                   class="rounded-lg border px-4 py-2 text-sm"
                   data-testid="ef05-route-edit">Modificar</button>
 
                 <button type="button" (click)="beginVersion('DESACTIVACION')"
-                  [disabled]="busy() || blocked()"
+                  [disabled]="busy() || checkpointLocked() || blocked()"
                   class="rounded-lg border px-4 py-2 text-sm text-red-800"
                   data-testid="ef05-route-deactivate">Desactivar</button>
               } @else {
                 <button type="button" (click)="beginVersion('REACTIVACION')"
-                  [disabled]="busy() || blocked()"
+                  [disabled]="busy() || checkpointLocked() || blocked()"
                   class="rounded-lg border px-4 py-2 text-sm"
                   data-testid="ef05-route-reactivate">Reactivar</button>
               }
@@ -452,7 +452,7 @@
                 Código
                 <input name="code" [(ngModel)]="code" maxlength="50"
                   (ngModelChange)="confirmed = false"
-                  [disabled]="busy() || mode() !== 'CREACION'"
+                  [disabled]="busy() || checkpointLocked() || mode() !== 'CREACION'"
                   class="mt-1 block w-full rounded-lg border p-3"
                   data-testid="ef05-route-code">
               </label>
@@ -461,7 +461,7 @@
                 Nombre
                 <input name="name" [(ngModel)]="name" maxlength="200"
                   (ngModelChange)="confirmed = false"
-                  [disabled]="busy()" required
+                  [disabled]="busy() || checkpointLocked()" required
                   class="mt-1 block w-full rounded-lg border p-3"
                   data-testid="ef05-route-name">
               </label>
@@ -471,7 +471,7 @@
               Unidad institucional
               <select name="unitId" [(ngModel)]="unitId"
                 (ngModelChange)="confirmed = false"
-                [disabled]="busy()" required
+                [disabled]="busy() || checkpointLocked()" required
                 class="mt-1 block w-full rounded-lg border p-3"
                 data-testid="ef05-route-unit">
                 <option value="">Seleccionar unidad</option>
@@ -492,7 +492,7 @@
               Descripción
               <textarea name="description" [(ngModel)]="description"
                 (ngModelChange)="confirmed = false"
-                rows="2" maxlength="1000" [disabled]="busy()"
+                rows="2" maxlength="1000" [disabled]="busy() || checkpointLocked()"
                 class="mt-1 block w-full rounded-lg border p-3"
                 data-testid="ef05-route-description"></textarea>
             </label>
@@ -503,7 +503,7 @@
               Motivo de la nueva versión
               <textarea name="reason" [(ngModel)]="reason"
                 (ngModelChange)="confirmed = false"
-                maxlength="1000" rows="3" required [disabled]="busy()"
+                maxlength="1000" rows="3" required [disabled]="busy() || checkpointLocked()"
                 class="mt-1 block w-full rounded-lg border p-3"
                 data-testid="ef05-route-reason"></textarea>
             </label>
@@ -519,34 +519,47 @@
             Contraseña de tu usuario SIGA
             <input #password type="password"
               autocomplete="current-password"
-              required [disabled]="busy()"
+              required [disabled]="busy() || checkpointLocked()"
               class="mt-1 block w-full rounded-lg border p-3"
               data-testid="ef05-route-password">
           </label>
 
           <label class="flex items-start gap-2 text-sm">
             <input type="checkbox" name="confirmed"
-              [(ngModel)]="confirmed" [disabled]="busy()"
+              [(ngModel)]="confirmed" [disabled]="busy() || checkpointLocked()"
               data-testid="ef05-route-confirm">
             Confirmo el registro institucional de esta operación.
           </label>
 
           <div class="flex flex-wrap gap-2">
             <button type="submit"
-              [disabled]="busy() || !confirmed || blocked() || !canManage()"
+              [disabled]="busy() || checkpointLocked() || !confirmed || blocked() || !canManage()"
               class="rounded-lg bg-[#611232] px-5 py-3 font-semibold text-white disabled:opacity-40"
               data-testid="ef05-route-save">
               Guardar versión
             </button>
 
             <button type="button" (click)="password.value = ''; cancel()"
-              [disabled]="busy()"
+              [disabled]="busy() || checkpointLocked()"
               class="rounded-lg border px-5 py-3"
               data-testid="ef05-route-cancel">
               Cancelar
             </button>
           </div>
         </form>
+      }
+
+      @if (!mode() && canCheckpoints()) {
+        @if (displayedRecord(); as checkpointRoute) {
+          @if (!historical() || canCheckpointHistory()) {
+            <app-workforce-route-checkpoints
+              [route]="checkpointRoute"
+              [historical]="!!historical()"
+              [parentBusy]="busy()"
+              (lockChange)="checkpointLocked.set($event)">
+            </app-workforce-route-checkpoints>
+          }
+        }
       }
 
       @if (selected() && canHistory() && !mode()) {
@@ -556,7 +569,7 @@
 
             @if (historical(); as old) {
               <button type="button" (click)="showCurrent()"
-                [disabled]="busy()" class="rounded border px-3 py-2 text-sm">
+                [disabled]="busy() || checkpointLocked()" class="rounded border px-3 py-2 text-sm">
                 Ver versión vigente
               </button>
             }
@@ -572,7 +585,7 @@
           @if (history(); as result) {
             @for (version of result.data; track version.id_version) {
               <button type="button" (click)="showHistorical(version)"
-                [disabled]="busy()"
+                [disabled]="busy() || checkpointLocked()"
                 class="block w-full rounded-lg border p-3 text-left text-sm hover:bg-gray-50"
                 data-testid="ef05-route-history-version">
                 <strong>Versión {{ version.numero_version }} — {{ version.tipo_movimiento }} · {{ formatLength(version.longitud_metros) }}</strong>
@@ -588,11 +601,11 @@
 
             <div class="flex items-center justify-between text-sm">
               <button type="button" (click)="loadHistory(result.current_page - 1)"
-                [disabled]="busy() || result.current_page <= 1"
+                [disabled]="busy() || checkpointLocked() || result.current_page <= 1"
                 class="rounded border px-3 py-2 disabled:opacity-40">Anterior</button>
               <span>{{ result.current_page }} / {{ result.last_page }}</span>
               <button type="button" (click)="loadHistory(result.current_page + 1)"
-                [disabled]="busy() || result.current_page >= result.last_page"
+                [disabled]="busy() || checkpointLocked() || result.current_page >= result.last_page"
                 class="rounded border px-3 py-2 disabled:opacity-40">Siguiente</button>
             </div>
           }

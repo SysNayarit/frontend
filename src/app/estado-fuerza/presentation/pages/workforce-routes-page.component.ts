@@ -3,6 +3,7 @@ import {
   computed, inject, signal,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { WorkforceRouteCheckpointsComponent } from "./workforce-route-checkpoints.component";
 import { HttpErrorResponse } from "@angular/common/http";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Observable, firstValueFrom } from "rxjs";
@@ -22,7 +23,7 @@ import {
 @Component({
   selector: "app-workforce-routes-page",
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, WorkforceRouteCheckpointsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./workforce-routes-page.component.html",
 })
@@ -40,6 +41,17 @@ export class WorkforceRoutesPageComponent implements OnInit {
   readonly historical = signal<RouteRecord | null>(null);
 
   readonly busy = signal(false);
+  readonly checkpointLocked = signal(false);
+
+  readonly canCheckpoints = computed(() =>
+    this.context.hasPermission("estado_fuerza.ver") &&
+    this.context.hasPermission("estado_fuerza.rutas.ver") &&
+    this.context.hasPermission("estado_fuerza.rutas.puntos.ver")
+  );
+
+  readonly canCheckpointHistory = computed(() =>
+    this.context.hasPermission("estado_fuerza.rutas.puntos.historial.ver")
+  );
   readonly notice = signal("");
   readonly error = signal("");
   readonly blocked = signal(false);
@@ -156,7 +168,7 @@ export class WorkforceRoutesPageComponent implements OnInit {
   }
 
   private async run(task: () => Promise<void>): Promise<void> {
-    if (this.busy() || this.destroyRef.destroyed) return;
+    if (this.busy() || this.checkpointLocked() || this.destroyRef.destroyed) return;
 
     this.busy.set(true);
     this.error.set("");
@@ -250,7 +262,7 @@ export class WorkforceRoutesPageComponent implements OnInit {
   }
 
   select(record: RouteSummary): void {
-    if (this.mode() || this.busy()) return;
+    if (this.mode() || this.busy() || this.checkpointLocked()) return;
 
     void this.run(async () => {
       this.selected.set(null);
@@ -269,7 +281,7 @@ export class WorkforceRoutesPageComponent implements OnInit {
   }
 
   showHistorical(record: RouteRecord): void {
-    if (this.busy() || this.mode() || !this.canHistory()) return;
+    if (this.busy() || this.mode() || this.checkpointLocked() || !this.canHistory()) return;
 
     this.historical.set(record);
     this.fitMap();
@@ -282,7 +294,7 @@ export class WorkforceRoutesPageComponent implements OnInit {
   }
 
   beginCreate(): void {
-    if (this.busy() || !this.canManage() || this.blocked()) return;
+    if (this.busy() || this.checkpointLocked() || !this.canManage() || this.blocked()) return;
 
     this.selected.set(null);
     this.history.set(null);
@@ -307,7 +319,7 @@ export class WorkforceRoutesPageComponent implements OnInit {
     const current = this.selected();
 
     if (
-      !current || this.historical() || this.busy() ||
+      !current || this.historical() || this.busy() || this.checkpointLocked() ||
       !this.canManage() || this.blocked()
     ) return;
 
