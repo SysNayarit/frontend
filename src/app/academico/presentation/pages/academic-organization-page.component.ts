@@ -199,11 +199,15 @@ interface SigaPersonasExcelPreview {
           </h1>
         </section>
 
-        <app-academic-cadet-directory />
+        <app-academic-cadet-directory
+          (newCadetRequested)="openCadetRegistration($event)" />
 
-        <app-academic-individual-cadet />
+        <div id="siga-pcu-alta-individual" class="scroll-mt-6">
+          <app-academic-individual-cadet />
+        </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div id="siga-pcu-alta-masiva"
+             class="flex scroll-mt-6 flex-wrap items-center gap-3">
           <button type="button"
             data-testid="siga-cadetes-excel-button"
             class="rounded-xl bg-green-700 px-5 py-3 font-semibold text-white hover:bg-green-800"
@@ -547,6 +551,22 @@ interface SigaPersonasExcelPreview {
 export class AcademicOrganizationPageComponent implements OnInit {
   readonly cadetPageMode = inject(ActivatedRoute).snapshot.data["cadetPage"] === true;
   readonly cadetExcelVisible = signal(false);
+
+  // SIGA-C1 | PCU-01-R01
+  openCadetRegistration(mode: "individual" | "massive"): void {
+    const target = mode === "massive"
+      ? "siga-pcu-alta-masiva"
+      : "siga-pcu-alta-individual";
+
+    if (mode === "massive") {
+      this.cadetExcelVisible.set(true);
+    }
+
+    document.getElementById(target)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
   readonly cadetPreflightLoading = signal(false);
   readonly cadetPreflight = signal<
     (SigaCadetPreflight & { file: File }) | null

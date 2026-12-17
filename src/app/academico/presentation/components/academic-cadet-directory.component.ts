@@ -1,5 +1,30 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
-import { Component, computed, inject, OnInit, signal } from "@angular/core";
+import {
+  Component,
+  computed,
+  EventEmitter,
+  inject,
+  OnInit,
+  Output,
+  signal,
+} from "@angular/core";
+import { AuthContextService } from "../../../auth/auth-context.service";
+import { PersonService } from "../../../personas/person.service";
+import type { PersonUpdateRequest } from "../../../personas/person.models";
+import {
+  createPersonForm,
+  normalizePersonForm,
+  personFormValueFromDetail,
+  personFormHasErrors,
+  personFormValidationErrorsFromResponse,
+  personUpdateRequest,
+  validatePersonForm,
+  type PersonFormValue,
+  type PersonFormValidationErrors,
+} from "../../../personas/presentation/forms/person-form";
+import {
+  PersonaEditFormComponent,
+} from "../../../personas/presentation/organisms/persona-edit-form/persona-edit-form.component";
 import { firstValueFrom } from "rxjs";
 
 interface CatalogRole {
@@ -66,6 +91,7 @@ interface DirectoryResponse {
 @Component({
   selector: "app-academic-cadet-directory",
   standalone: true,
+  imports: [PersonaEditFormComponent],
   template: `
     <section
       data-testid="siga-cadetes-directorio"
@@ -84,12 +110,53 @@ interface DirectoryResponse {
           type="button"
           data-testid="siga-cadetes-actualizar"
           class="rounded-lg border px-4 py-2 text-sm font-semibold text-[#611232] disabled:opacity-50"
-          [disabled]="loading()"
+          [disabled]="loading() || editBusy()"
           (click)="load(page())"
         >
           Actualizar listado
         </button>
       </div>
+
+      <!-- SIGA-C1 | PCU-01-R01 -->
+      <div data-testid="siga-pcu-nuevo"
+           class="flex flex-wrap items-center gap-3 rounded-lg border bg-gray-50 p-4">
+        <span class="font-semibold text-[#611232]">Nuevo cadete</span>
+
+        @if (canCreateIndividual()) {
+          <button
+            type="button"
+            data-testid="siga-pcu-nuevo-individual"
+            class="rounded-lg bg-[#611232] px-4 py-2 font-semibold text-white disabled:opacity-50"
+            [disabled]="editBusy()"
+            (click)="newCadetRequested.emit('individual')">
+            Nuevo individual
+          </button>
+        }
+
+        @if (canCreateMassive()) {
+          <button
+            type="button"
+            data-testid="siga-pcu-nuevo-masivo"
+            class="rounded-lg border border-green-700 px-4 py-2 font-semibold text-green-800 disabled:opacity-50"
+            [disabled]="editBusy()"
+            (click)="newCadetRequested.emit('massive')">
+            Nuevo masivo
+          </button>
+        }
+
+        @if (!canCreateIndividual() && !canCreateMassive()) {
+          <span class="text-sm text-gray-600">
+            Sin autorización para registrar nuevos cadetes.
+          </span>
+        }
+      </div>
+
+      @if (editNotice()) {
+        <p role="status"
+           class="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+          {{ editNotice() }}
+        </p>
+      }
 
       <form
         class="grid gap-3 md:grid-cols-2 xl:grid-cols-4"
@@ -171,7 +238,7 @@ interface DirectoryResponse {
             type="submit"
             data-testid="siga-cadetes-aplicar-filtros"
             class="rounded-lg bg-[#611232] px-4 py-2 font-semibold text-white disabled:opacity-50"
-            [disabled]="loading()"
+            [disabled]="loading() || editBusy()"
           >
             Buscar
           </button>
@@ -180,7 +247,7 @@ interface DirectoryResponse {
             type="button"
             class="rounded-lg border px-4 py-2"
             (click)="clear()"
-            [disabled]="loading()"
+            [disabled]="loading() || editBusy()"
           >
             Limpiar filtros
           </button>
@@ -234,6 +301,7 @@ interface DirectoryResponse {
                   @if (capabilities().perfiles) {
                     <th scope="col" class="p-3">Perfiles</th>
                   }
+                  <th scope="col" class="p-3">Gestión</th>
                 </tr>
               </thead>
 
@@ -310,7 +378,122 @@ interface DirectoryResponse {
                         }
                       </td>
                     }
+                    <td class="p-3">
+                      <button
+                        type="button"
+                        data-testid="siga-pcu-gestionar"
+                        class="rounded-lg border border-[#611232] px-3 py-2 text-sm font-semibold text-[#611232] disabled:opacity-50"
+                        [attr.aria-expanded]="selectedId() === cadet.id_incorporacion"
+                        [disabled]="loading() || editBusy()"
+                        (click)="toggleManagement(cadet.id_incorporacion)">
+                        {{ selectedId() === cadet.id_incorporacion ? "Cerrar" : "Gestionar" }}
+                      </button>
+                    </td>
                   </tr>
+
+                  @if (selectedId() === cadet.id_incorporacion) {
+                    <tr class="border-t bg-[#fbf8f7]">
+                      <td [attr.colspan]="5 + (capabilities().usuarios ? 2 : 0) + (capabilities().perfiles ? 1 : 0)"
+                          class="p-5">
+                        <section data-testid="siga-pcu-acciones"
+                                 class="space-y-4"
+                                 aria-label="Administración del cadete seleccionado">
+
+                          <div>
+                            <h3 class="text-lg font-bold text-[#611232]">
+                              {{ fullName(cadet) }}
+                            </h3>
+                            <p class="text-sm text-gray-700">
+                              Matrícula {{ cadet.matricula }} ·
+                              {{ cadet.programa }} G{{ cadet.generacion }} ·
+                              Grupo {{ cadet.grupo }}
+                            </p>
+                          </div>
+
+                          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+
+                            <div class="rounded-lg border bg-white p-4">
+                              <h4 class="font-semibold text-[#611232]">Editar</h4>
+                              <p class="mt-2 text-sm text-gray-600">
+                                Datos de Persona y datos asociados al rol.
+                              </p>
+
+                              @if (canEditPerson()) {
+                                <button
+                                  type="button"
+                                  data-testid="siga-pcu-editar"
+                                  class="mt-3 rounded-lg bg-[#611232] px-3 py-2 font-semibold text-white disabled:opacity-50"
+                                  [disabled]="editBusy()"
+                                  (click)="startEdit(cadet)">
+                                  Editar Persona
+                                </button>
+                              } @else {
+                                <p class="mt-3 text-xs text-gray-600">
+                                  Sin permiso para editar Persona.
+                                </p>
+                              }
+
+                              <p class="mt-3 text-xs text-gray-600">
+                                Edición de datos académicos: pendiente de integración.
+                              </p>
+                            </div>
+
+                            <div class="rounded-lg border bg-white p-4">
+                              <h4 class="font-semibold text-[#611232]">Eliminar</h4>
+                              <p class="mt-2 text-sm text-gray-600">
+                                Baja, bloqueo, suspensión y reactivación.
+                              </p>
+                              <p class="mt-3 text-xs font-medium text-amber-800">
+                                Pendiente del flujo coordinado PCU-04.
+                              </p>
+                            </div>
+
+                            <div class="rounded-lg border bg-white p-4">
+                              <h4 class="font-semibold text-[#611232]">Modificar</h4>
+                              <p class="mt-2 text-sm text-gray-600">
+                                Cambio de grupo, generación, horario,
+                                adscripción o estado especial.
+                              </p>
+                              <p class="mt-3 text-xs font-medium text-amber-800">
+                                Pendiente del flujo PCU-05.
+                              </p>
+                            </div>
+
+                            <div class="rounded-lg border bg-white p-4">
+                              <h4 class="font-semibold text-[#611232]">Cambiar</h4>
+                              <p class="mt-2 text-sm text-gray-600">
+                                Roles, permisos, perfiles y contextos.
+                              </p>
+                              <p class="mt-3 text-xs font-medium text-amber-800">
+                                Pendiente del flujo PCU-06.
+                              </p>
+                            </div>
+
+                          </div>
+
+                          @if (editBusy()) {
+                            <p role="status" class="text-sm text-gray-600">
+                              Procesando información de Persona...
+                            </p>
+                          } @else if (editOriginal() !== null && canEditPerson()) {
+                            <app-persona-edit-form
+                              [form]="personForm"
+                              [errorMessage]="editError()"
+                              [nombresError]="editErrors().nombres"
+                              [apellidosError]="editErrors().apellidos"
+                              [fechaNacimientoError]="editErrors().fechaNacimiento"
+                              (submitRequested)="savePerson()"
+                              (cancelRequested)="closeEditor()" />
+                          } @else if (editError()) {
+                            <p role="alert" class="text-sm text-red-800">
+                              {{ editError() }}
+                            </p>
+                          }
+
+                        </section>
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -328,7 +511,7 @@ interface DirectoryResponse {
               <button
                 type="button"
                 class="rounded-lg border px-4 py-2 disabled:opacity-40"
-                [disabled]="loading() || page() <= 1"
+                [disabled]="loading() || editBusy() || page() <= 1"
                 (click)="load(page() - 1)"
               >
                 Anterior
@@ -337,7 +520,7 @@ interface DirectoryResponse {
               <button
                 type="button"
                 class="rounded-lg border px-4 py-2 disabled:opacity-40"
-                [disabled]="loading() || page() >= lastPage()"
+                [disabled]="loading() || editBusy() || page() >= lastPage()"
                 (click)="load(page() + 1)"
               >
                 Siguiente
@@ -351,7 +534,56 @@ interface DirectoryResponse {
 })
 export class AcademicCadetDirectoryComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly authContext = inject(AuthContextService);
+  private readonly personService = inject(PersonService);
   private requestSequence = 0;
+
+  @Output()
+  readonly newCadetRequested =
+    new EventEmitter<"individual" | "massive">();
+
+  readonly selectedId = signal<string | null>(null);
+
+  readonly selectedCadet = computed(() =>
+    this.rows().find(
+      row => row.id_incorporacion === this.selectedId(),
+    ) ?? null,
+  );
+
+  readonly canCreateIndividual = computed(() => [
+    "personas.ver",
+    "personas.crear",
+    "academico.organizacion.ver",
+    "academico.participantes.registrar",
+    "usuarios.crear",
+    "usuarios.asignar_perfiles",
+  ].every(permission => this.authContext.hasPermission(permission)));
+
+  readonly canCreateMassive = computed(() => [
+    "personas.ver",
+    "personas.crear",
+    "academico.organizacion.ver",
+    "academico.participantes.ver",
+    "academico.participantes.registrar",
+  ].every(permission => this.authContext.hasPermission(permission)));
+
+  readonly canEditPerson = computed(() =>
+    this.authContext.hasPermission("personas.ver") &&
+    this.authContext.hasPermission("personas.actualizar"),
+  );
+
+  readonly personForm = createPersonForm();
+
+  readonly editOriginal = signal<PersonFormValue | null>(null);
+  readonly editBusy = signal(false);
+  readonly editError = signal<string | null>(null);
+  readonly editNotice = signal<string | null>(null);
+
+  readonly editErrors = signal<PersonFormValidationErrors>({
+    nombres: null,
+    apellidos: null,
+    fechaNacimiento: null,
+  });
 
   readonly rows = signal<DirectoryCadet[]>([]);
   readonly cohorts = signal<DirectoryCohort[]>([]);
@@ -383,6 +615,203 @@ export class AcademicCadetDirectoryComponent implements OnInit {
     void this.load(1);
   }
 
+  toggleManagement(id: string): void {
+    if (this.loading() || this.editBusy()) {
+      return;
+    }
+
+    const previous = this.selectedId();
+
+    this.closeEditor();
+    this.editNotice.set(null);
+
+    this.selectedId.set(previous === id ? null : id);
+  }
+
+  closeEditor(): void {
+    if (this.editBusy()) {
+      return;
+    }
+
+    this.personForm.reset();
+    this.editOriginal.set(null);
+    this.editError.set(null);
+
+    this.editErrors.set({
+      nombres: null,
+      apellidos: null,
+      fechaNacimiento: null,
+    });
+  }
+
+  async startEdit(cadet: DirectoryCadet): Promise<void> {
+    if (
+      !this.canEditPerson() ||
+      this.editBusy() ||
+      this.selectedId() !== cadet.id_incorporacion
+    ) {
+      return;
+    }
+
+    this.closeEditor();
+    this.editNotice.set(null);
+    this.editBusy.set(true);
+
+    try {
+      const person = await firstValueFrom(
+        this.personService.find(cadet.id_persona),
+      );
+
+      if (
+        person.id_persona !== cadet.id_persona ||
+        this.selectedId() !== cadet.id_incorporacion ||
+        !this.canEditPerson()
+      ) {
+        this.editError.set(
+          "La identidad seleccionada o los permisos cambiaron.",
+        );
+        return;
+      }
+
+      this.personForm.setValue(
+        personFormValueFromDetail(person),
+      );
+
+      this.editOriginal.set(
+        normalizePersonForm(this.personForm),
+      );
+
+    } catch {
+      this.editError.set(
+        "No fue posible consultar la Persona seleccionada.",
+      );
+    } finally {
+      this.editBusy.set(false);
+    }
+  }
+
+  async savePerson(): Promise<void> {
+    const cadet = this.selectedCadet();
+    const original = this.editOriginal();
+
+    if (
+      cadet === null ||
+      original === null ||
+      !this.canEditPerson() ||
+      this.editBusy()
+    ) {
+      return;
+    }
+
+    this.editError.set(null);
+
+    const values = normalizePersonForm(this.personForm);
+    const errors = validatePersonForm(values, "edit");
+
+    this.editErrors.set(errors);
+
+    if (personFormHasErrors(errors)) {
+      return;
+    }
+
+    const previous = personUpdateRequest(original);
+    const proposed = personUpdateRequest(values);
+
+    const changed = Object.entries(proposed).filter(
+      ([key, value]) =>
+        value !== previous[key as keyof PersonUpdateRequest],
+    );
+
+    if (changed.length === 0) {
+      this.editError.set("No hay cambios que guardar.");
+      return;
+    }
+
+    const payload = Object.fromEntries(
+      changed,
+    ) as PersonUpdateRequest;
+
+    this.editBusy.set(true);
+
+    let updated = false;
+
+    try {
+      const latest = await firstValueFrom(
+        this.personService.find(cadet.id_persona),
+      );
+
+      if (
+        latest.id_persona !== cadet.id_persona ||
+        this.selectedId() !== cadet.id_incorporacion ||
+        !this.canEditPerson()
+      ) {
+        this.editError.set(
+          "La identidad seleccionada o los permisos cambiaron.",
+        );
+        return;
+      }
+
+      const current = personFormValueFromDetail(latest);
+
+      const stale = changed.some(([key]) => {
+        const field = key as keyof PersonFormValue;
+
+        return current[field].trim() !== original[field].trim();
+      });
+
+      if (stale) {
+        this.editError.set(
+          "Los datos cambiaron desde que abriste el formulario. " +
+          "Cancela y vuelve a consultar la Persona.",
+        );
+        return;
+      }
+
+      const result = await firstValueFrom(
+        this.personService.update(
+          cadet.id_persona,
+          payload,
+        ),
+      );
+
+      if (result.id_persona !== cadet.id_persona) {
+        this.editError.set(
+          "La respuesta requiere conciliación. No repitas la operación.",
+        );
+        return;
+      }
+
+      updated = true;
+
+    } catch (error) {
+
+      const validation =
+        personFormValidationErrorsFromResponse(error);
+
+      if (validation !== null) {
+        this.editErrors.set(validation);
+      } else {
+        this.editError.set(
+          "No fue posible confirmar la actualización. " +
+          "Verifica el estado antes de volver a intentarlo.",
+        );
+      }
+
+    } finally {
+      this.editBusy.set(false);
+    }
+
+    if (updated) {
+      this.closeEditor();
+
+      this.editNotice.set(
+        "Datos de Persona actualizados correctamente.",
+      );
+
+      await this.load(this.page());
+    }
+  }
+
   changeCohort(value: string): void {
     this.cohortId.set(value);
     this.groupId.set("");
@@ -409,6 +838,13 @@ export class AcademicCadetDirectoryComponent implements OnInit {
   }
 
   async load(requestedPage = 1): Promise<void> {
+    if (this.editBusy()) {
+      return;
+    }
+
+    this.closeEditor();
+    this.selectedId.set(null);
+
     const sequence = ++this.requestSequence;
 
     this.loading.set(true);
