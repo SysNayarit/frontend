@@ -12,6 +12,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@a
 import { AcademicOrganizationNavigationComponent } from "../components/academic-organization-navigation.component";
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
+import { ActivatedRoute, RouterLink } from "@angular/router";
+import { AuthContextService } from "../../../auth/auth-context.service";
 
 // SIGA_HORARIOS_MULTIMATERIA_R03
 // Prototipo local: no consulta ni modifica registros institucionales.
@@ -100,7 +102,7 @@ interface SavedScheduleDetail {
 @Component({
   selector: "app-academic-class-schedule-page",
   standalone: true,
-  imports: [AcademicOrganizationNavigationComponent],
+  imports: [AcademicOrganizationNavigationComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="space-y-6">
@@ -140,12 +142,33 @@ interface SavedScheduleDetail {
           </p>
         }
 
+        @if (pcuContext) {
+          <div
+            data-testid="siga-pcu-contexto-academico"
+            class="mt-4 rounded-xl border border-[#611232]/20 bg-gray-50 p-4">
+            <p class="font-semibold text-[#611232]">
+              Editar datos académicos del grupo del cadete
+            </p>
+            <p class="mt-2 text-sm text-gray-700">
+              Se consultan las versiones institucionales existentes.
+              Una edición compartida puede afectar a todo el grupo,
+              no exclusivamente al cadete seleccionado.
+            </p>
+            <a
+              data-testid="siga-pcu-volver-cadetes"
+              routerLink="/academico/organizacion/cadetes"
+              class="mt-3 inline-block font-semibold text-[#611232] underline">
+              Regresar a Cadetes
+            </a>
+          </div>
+        }
+
         <div class="mt-5 grid gap-4 md:grid-cols-3">
           <label class="block text-sm font-semibold text-gray-700">
             Programa académico
             <select
               [value]="programId()"
-              [disabled]="catalogLoading() || !!catalogError()"
+              [disabled]="pcuContext || catalogLoading() || !!catalogError()"
               (change)="chooseProgram($any($event.target).value)"
               class="mt-2 w-full rounded-xl border border-gray-300 bg-white p-3 disabled:opacity-50"
             >
@@ -162,7 +185,7 @@ interface SavedScheduleDetail {
             Generación
             <select
               [value]="cohortId()"
-              [disabled]="!programId()"
+              [disabled]="pcuContext || !programId()"
               (change)="chooseCohort($any($event.target).value)"
               class="mt-2 w-full rounded-xl border border-gray-300 bg-white p-3 disabled:opacity-50"
             >
@@ -179,7 +202,7 @@ interface SavedScheduleDetail {
             Grupo
             <select
               [value]="groupId()"
-              [disabled]="!cohortId()"
+              [disabled]="pcuContext || !cohortId()"
               (change)="chooseGroup($any($event.target).value)"
               class="mt-2 w-full rounded-xl border border-gray-300 bg-white p-3 disabled:opacity-50"
             >
@@ -196,12 +219,16 @@ interface SavedScheduleDetail {
           </label>
         </div>
 
-        <p class="mt-4 text-xs text-gray-600">
-          La selección institucional y el simulador multimateria
-          todavía no generan registros de asignaciones.
-          Las materias de ejemplo no son altas institucionales.
-        </p>
+        @if (!pcuContext) {
+          <p class="mt-4 text-xs text-gray-600">
+            La selección institucional y el simulador multimateria
+            todavía no generan registros de asignaciones.
+            Las materias de ejemplo no son altas institucionales.
+          </p>
+        }
       </section>
+
+      @if (!pcuContext || pcuVersionLoaded()) {
       <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
         <h2 class="text-lg font-bold text-[#611232]">
           Jornada de clases por día
@@ -487,7 +514,11 @@ interface SavedScheduleDetail {
           grupos, sedes o espacios. No guarda cambios en SIGA.
         </p>
       </section>
-      <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+      }
+
+      <section
+        data-testid="siga-pcu-horarios-grupo"
+        class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5">
         <h2 class="text-lg font-bold text-[#611232]">
           Guardar y consultar horarios
         </h2>
@@ -501,7 +532,7 @@ interface SavedScheduleDetail {
         <div class="mt-4 flex flex-wrap items-center gap-3">
           <button
             type="button"
-            [disabled]="saving() || !groupId()"
+            [disabled]="saving() || !groupId() || (pcuContext && !pcuVersionLoaded())"
             (click)="saveDraft()"
             class="rounded-xl bg-[#611232] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
@@ -566,6 +597,22 @@ interface SavedScheduleDetail {
                 >
                   Ver horario guardado
                 </button>
+
+                @if (
+                  saved.estado === "VIGENTE" &&
+                  pcuCanConsultEvaluation()
+                ) {
+                  <a
+                    data-testid="siga-pcu-evaluaciones-horario"
+                    [routerLink]="['/academico/evaluacion-docente/preparacion']"
+                    [queryParams]="{
+                      id_horario: saved.id_horario,
+                      vista: 'seguimiento'
+                    }"
+                    class="rounded-lg border border-[#611232] px-3 py-2 text-sm font-semibold text-[#611232]">
+                    Evaluaciones docentes del horario
+                  </a>
+                }
               </div>
             } @empty {
               <p class="text-sm text-gray-500">
@@ -821,6 +868,16 @@ interface SavedScheduleDetail {
 })
 export class AcademicClassSchedulePageComponent {
   private readonly http = inject(HttpClient);
+  private readonly pcuRoute = inject(ActivatedRoute);
+  private readonly pcuAuth = inject(AuthContextService);
+
+  readonly pcuContext = this.pcuRoute.snapshot.queryParamMap.get("pcu") === "editar";
+  readonly pcuVersionLoaded = signal(false);
+
+  readonly pcuCanConsultEvaluation = computed(() =>
+    this.pcuAuth.hasPermission("academico.organizacion.ver") &&
+    this.pcuAuth.hasPermission("academico.formadores.ver"),
+  );
 
   readonly programs = signal<SigaProgram[]>([]);
   readonly cohorts = signal<SigaCohort[]>([]);
@@ -885,6 +942,40 @@ export class AcademicClassSchedulePageComponent {
       this.programs.set(programs);
       this.cohorts.set(cohorts);
       this.groups.set(groups);
+
+      if (this.pcuContext) {
+        const groupId =
+          this.pcuRoute.snapshot.queryParamMap.get("id_grupo");
+
+        const cohortId =
+          this.pcuRoute.snapshot.queryParamMap.get("id_cohorte");
+
+        const group = groups.find(row =>
+          row.id_grupo === groupId &&
+          row.id_cohorte === cohortId
+        );
+
+        const cohort = cohorts.find(row =>
+          row.id_cohorte === cohortId
+        );
+
+        const program = programs.find(row =>
+          row.id_programa === cohort?.id_programa
+        );
+
+        if (!group || !cohort || !program) {
+          this.catalogError.set(
+            "El contexto académico del cadete ya no coincide con los catálogos institucionales."
+          );
+          return;
+        }
+
+        this.programId.set(program.id_programa);
+        this.cohortId.set(cohort.id_cohorte);
+        this.groupId.set(group.id_grupo);
+
+        await this.refreshSaved();
+      }
     } catch {
       this.programs.set([]);
       this.cohorts.set([]);
@@ -900,7 +991,7 @@ export class AcademicClassSchedulePageComponent {
   }
 
   readonly days = signal<WorkingDay[]>(this.defaultDays());
-  readonly subjects = signal<Subject[]>(this.exampleSubjects(5, 8));
+  readonly subjects = signal<Subject[]>(this.pcuContext ? [] : this.exampleSubjects(5, 8));
   readonly startDate = signal("");
   readonly endDate = signal("");
   private nextSubjectId = 6;
@@ -1217,6 +1308,13 @@ export class AcademicClassSchedulePageComponent {
   async saveDraft(): Promise<void> {
     if (this.saving()) return;
 
+    if (this.pcuContext && !this.pcuVersionLoaded()) {
+      this.saveError.set(
+        "Recupera una versión institucional antes de editar el horario."
+      );
+      return;
+    }
+
     this.saveError.set(null);
     this.saveMessage.set(null);
 
@@ -1365,6 +1463,13 @@ export class AcademicClassSchedulePageComponent {
       );
 
       if (this.groupId() === group) {
+        if (records.some(record => record.id_grupo !== group)) {
+          this.savedError.set(
+            "La respuesta contiene horarios de otro grupo. Se detuvo la consulta."
+          );
+          return;
+        }
+
         this.savedSchedules.set(records);
       }
     } catch (error: unknown) {
@@ -1500,6 +1605,10 @@ export class AcademicClassSchedulePageComponent {
     this.days.set(days);
     this.subjects.set(subjects);
     this.nextSubjectId = subjects.length + 1;
+
+    if (this.pcuContext) {
+      this.pcuVersionLoaded.set(true);
+    }
     this.startDate.set(desde);
     this.endDate.set(hasta);
 

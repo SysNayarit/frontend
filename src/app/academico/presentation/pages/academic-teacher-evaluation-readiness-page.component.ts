@@ -3164,7 +3164,12 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
 
   readonly evaluationView = signal<
     "crear" | "listado" | "seguimiento" | "resultados"
-  >("listado");
+  >(
+    this.route.snapshot.queryParamMap.get("vista") === "seguimiento" &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(this.idHorario())
+      ? "seguimiento"
+      : "listado"
+  );
   readonly creationMode = signal<
     "individual" | "massive"
   >("individual");

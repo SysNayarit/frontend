@@ -16,6 +16,9 @@ interface Incorporacion {
   tipo: string;
   programa_codigo: string;
   programa_nombre: string;
+  estado_academico_registrado: string | null;
+  estado_academico: string | null;
+  suspension_academica_hasta: string | null;
 }
 
 interface ContextoResponse {
@@ -82,7 +85,52 @@ interface ContextoResponse {
                 <dt class="text-sm text-gray-500">Grupo</dt>
                 <dd class="font-medium">{{ item.grupo }}</dd>
               </div>
+              @if (item.tipo === "G") {
+                <div data-testid="siga-contexto-estado-academico">
+                  <dt class="text-sm text-gray-500">
+                    Estado académico
+                  </dt>
+                  <dd
+                    class="mt-1 font-semibold"
+                    [class.text-green-700]="item.estado_academico === 'ACTIVO'"
+                    [class.text-red-700]="item.estado_academico !== 'ACTIVO'"
+                  >
+                    @switch (item.estado_academico) {
+                      @case ("ACTIVO") {
+                        Activo
+                      }
+                      @case ("BAJA") {
+                        Baja académica
+                      }
+                      @case ("BLOQUEADO") {
+                        Bloqueado
+                      }
+                      @case ("SUSPENDIDO") {
+                        Suspensión temporal
+                      }
+                      @default {
+                        Estado no disponible
+                      }
+                    }
+                  </dd>
+                </div>
+              }
             </dl>
+
+            @if (
+              item.tipo === "G" &&
+              item.estado_academico !== "ACTIVO"
+            ) {
+              <div
+                role="status"
+                data-testid="siga-contexto-restriccion-academica"
+                class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+              >
+                Tu identidad, matrícula e historial académico se conservan.
+                Consulta la elegibilidad de tus evaluaciones y el estado
+                de tu incorporación con el área académica.
+              </div>
+            }
           </section>
         }
 

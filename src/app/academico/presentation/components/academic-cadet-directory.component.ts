@@ -1,4 +1,6 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
+import { AcademicCadetLifecycleComponent } from "./academic-cadet-lifecycle.component";
+import { RouterLink } from "@angular/router";
 import {
   Component,
   computed,
@@ -91,7 +93,7 @@ interface DirectoryResponse {
 @Component({
   selector: "app-academic-cadet-directory",
   standalone: true,
-  imports: [PersonaEditFormComponent],
+  imports: [AcademicCadetLifecycleComponent, PersonaEditFormComponent, RouterLink],
   template: `
     <section
       data-testid="siga-cadetes-directorio"
@@ -110,7 +112,7 @@ interface DirectoryResponse {
           type="button"
           data-testid="siga-cadetes-actualizar"
           class="rounded-lg border px-4 py-2 text-sm font-semibold text-[#611232] disabled:opacity-50"
-          [disabled]="loading() || editBusy()"
+          [disabled]="loading() || editBusy() || lifecycleBusy()"
           (click)="load(page())"
         >
           Actualizar listado
@@ -238,7 +240,7 @@ interface DirectoryResponse {
             type="submit"
             data-testid="siga-cadetes-aplicar-filtros"
             class="rounded-lg bg-[#611232] px-4 py-2 font-semibold text-white disabled:opacity-50"
-            [disabled]="loading() || editBusy()"
+            [disabled]="loading() || editBusy() || lifecycleBusy()"
           >
             Buscar
           </button>
@@ -247,7 +249,7 @@ interface DirectoryResponse {
             type="button"
             class="rounded-lg border px-4 py-2"
             (click)="clear()"
-            [disabled]="loading() || editBusy()"
+            [disabled]="loading() || editBusy() || lifecycleBusy()"
           >
             Limpiar filtros
           </button>
@@ -384,7 +386,7 @@ interface DirectoryResponse {
                         data-testid="siga-pcu-gestionar"
                         class="rounded-lg border border-[#611232] px-3 py-2 text-sm font-semibold text-[#611232] disabled:opacity-50"
                         [attr.aria-expanded]="selectedId() === cadet.id_incorporacion"
-                        [disabled]="loading() || editBusy()"
+                        [disabled]="loading() || editBusy() || lifecycleBusy()"
                         (click)="toggleManagement(cadet.id_incorporacion)">
                         {{ selectedId() === cadet.id_incorporacion ? "Cerrar" : "Gestionar" }}
                       </button>
@@ -433,19 +435,44 @@ interface DirectoryResponse {
                                 </p>
                               }
 
-                              <p class="mt-3 text-xs text-gray-600">
-                                Edición de datos académicos: pendiente de integración.
+                              <!-- SIGA-C1 | PCU-03-R01 -->
+                              @if (canConsultAcademic() && !editBusy()) {
+                                <a
+                                  data-testid="siga-pcu-editar-academico"
+                                  [routerLink]="['/academico/organizacion/horarios']"
+                                  [queryParams]="{
+                                    pcu: 'editar',
+                                    id_cohorte: cadet.id_cohorte,
+                                    id_grupo: cadet.id_grupo
+                                  }"
+                                  class="mt-3 block rounded-lg border border-[#611232] px-3 py-2 text-sm font-semibold text-[#611232]">
+                                  Editar datos académicos
+                                </a>
+                                <p class="mt-2 text-xs text-gray-600">
+                                  Materias, horarios y evaluaciones docentes del grupo.
+                                  No cambia la incorporación del cadete.
+                                </p>
+                              } @else if (!canConsultAcademic()) {
+                                <p class="mt-3 text-xs text-gray-600">
+                                  Sin permiso para consultar los horarios del grupo.
+                                </p>
+                              }
+
+                              <p class="mt-3 text-xs text-gray-500">
+                                Calificaciones individuales: integración pendiente.
                               </p>
                             </div>
 
                             <div class="rounded-lg border bg-white p-4">
                               <h4 class="font-semibold text-[#611232]">Eliminar</h4>
                               <p class="mt-2 text-sm text-gray-600">
-                                Baja, bloqueo, suspensión y reactivación.
+                                Baja, bloqueo, suspensión temporal, reactivación y reingreso.
                               </p>
-                              <p class="mt-3 text-xs font-medium text-amber-800">
-                                Pendiente del flujo coordinado PCU-04.
-                              </p>
+                              <app-academic-cadet-lifecycle
+                                  [incorporationId]="cadet.id_incorporacion"
+                                  [matricula]="cadet.matricula"
+                                  [disabled]="editBusy()"
+                                  (busyChange)="lifecycleBusy.set($event)" />
                             </div>
 
                             <div class="rounded-lg border bg-white p-4">
@@ -511,7 +538,7 @@ interface DirectoryResponse {
               <button
                 type="button"
                 class="rounded-lg border px-4 py-2 disabled:opacity-40"
-                [disabled]="loading() || editBusy() || page() <= 1"
+                [disabled]="loading() || editBusy() || lifecycleBusy() || page() <= 1"
                 (click)="load(page() - 1)"
               >
                 Anterior
@@ -520,7 +547,7 @@ interface DirectoryResponse {
               <button
                 type="button"
                 class="rounded-lg border px-4 py-2 disabled:opacity-40"
-                [disabled]="loading() || editBusy() || page() >= lastPage()"
+                [disabled]="loading() || editBusy() || lifecycleBusy() || page() >= lastPage()"
                 (click)="load(page() + 1)"
               >
                 Siguiente
@@ -572,10 +599,16 @@ export class AcademicCadetDirectoryComponent implements OnInit {
     this.authContext.hasPermission("personas.actualizar"),
   );
 
+  readonly canConsultAcademic = computed(() =>
+    this.authContext.hasPermission("academico.organizacion.ver") &&
+    this.authContext.hasPermission("academico.horarios.ver"),
+  );
+
   readonly personForm = createPersonForm();
 
   readonly editOriginal = signal<PersonFormValue | null>(null);
   readonly editBusy = signal(false);
+  readonly lifecycleBusy = signal(false);
   readonly editError = signal<string | null>(null);
   readonly editNotice = signal<string | null>(null);
 
@@ -616,6 +649,7 @@ export class AcademicCadetDirectoryComponent implements OnInit {
   }
 
   toggleManagement(id: string): void {
+    if (this.lifecycleBusy()) { return; }
     if (this.loading() || this.editBusy()) {
       return;
     }
@@ -645,6 +679,7 @@ export class AcademicCadetDirectoryComponent implements OnInit {
   }
 
   async startEdit(cadet: DirectoryCadet): Promise<void> {
+    if (this.lifecycleBusy()) { return; }
     if (
       !this.canEditPerson() ||
       this.editBusy() ||
@@ -691,6 +726,7 @@ export class AcademicCadetDirectoryComponent implements OnInit {
   }
 
   async savePerson(): Promise<void> {
+    if (this.lifecycleBusy()) { return; }
     const cadet = this.selectedCadet();
     const original = this.editOriginal();
 
@@ -838,6 +874,7 @@ export class AcademicCadetDirectoryComponent implements OnInit {
   }
 
   async load(requestedPage = 1): Promise<void> {
+    if (this.lifecycleBusy()) { return; }
     if (this.editBusy()) {
       return;
     }
