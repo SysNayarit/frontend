@@ -1,4 +1,4 @@
-import { institutionalAssistantGuard, workforceViewGuard, workforceAssignmentsGuard, workforceGeofencesGuard, workforceRoutesGuard, workforceMonitoringGuard } from "./auth/permission.guard";
+import { aspirantesInspectionGuard, institutionalAssistantGuard, workforceViewGuard, workforceAssignmentsGuard, workforceGeofencesGuard, workforceRoutesGuard, workforceMonitoringGuard } from "./auth/permission.guard";
 import { Routes } from "@angular/router";
 import { academicTrainersViewGuard } from "./auth/permission.guard";
 import { AccessStatusPageComponent } from "./auth/access-status-page.component";
@@ -39,6 +39,11 @@ export const routes: Routes = [
     component: AuthenticatedLayoutComponent,
     canActivateChild: [authGuard],
     children: [
+      {
+        path: "aspirantes",
+        loadComponent: () => import("./aspirantes/aspirantes-xlsx-local-page.component").then(m => m.AspirantesXlsxLocalPageComponent),
+        canActivate: [aspirantesInspectionGuard],
+      },
       {
         path: "asistente",
         loadComponent: () =>

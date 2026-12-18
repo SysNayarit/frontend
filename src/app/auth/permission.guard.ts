@@ -46,6 +46,8 @@ export const academicTrainersViewGuard = permissionGuard("academico.formadores.v
 export const credentialQrValidateGuard = permissionGuard("credenciales.validar");
 export const credentialManagementGuard = permissionGuard("credenciales.emitir", "personas.ver");
 
+export const aspirantesInspectionGuard = permissionGuard("aspirantes.inspeccionar_excel");
+
 export const workforceViewGuard = permissionGuard("estado_fuerza.ver");
 
 export const institutionalAssistantGuard = authGuard;
