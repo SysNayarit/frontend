@@ -345,6 +345,8 @@ export class AuthenticatedLayoutComponent implements OnInit {
       (
         url.startsWith("/academico/organizacion") ||
         url.startsWith("/academico/formadores") ||
+        url === "/academico/materias" ||
+        url.startsWith("/academico/materias/") ||
         url.startsWith("/academico/importaciones") ||
         url.startsWith("/academico/evaluacion-docente/preparacion")
       ) &&

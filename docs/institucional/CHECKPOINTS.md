@@ -118,3 +118,331 @@ Frontend: 07132d25ed07b21e3f183c0e68c2a7c78b7378e9
 
 Los commits de publicación se identificarán en el
 historial oficial de GitHub.
+
+## CID-SIGA-ARQ-20261217-001
+
+- Fecha: 2026-12-17.
+- Equipo integrador: SIGA-C2.
+- Aplicación: SIGA-C1 y SIGA-C2.
+- Etapa: ARQ-01, formalización documental.
+- Contrato anterior: CID-SIGA v1.2.
+- Contrato objetivo: CID-SIGA v1.3.
+- Artículo incorporado: 16.
+- Arquitectura objetivo: monolito modular Laravel y organización Angular por funcionalidades.
+- Separación Domain, Application, Infrastructure y Presentation.
+- Patrón Actions y comunicación mediante contratos públicos.
+- Componentes standalone, servicios Angular y carga diferida.
+- Reglas obligatorias: ARQ-01 a ARQ-09.
+- Búsquedas remotas protegidas contra respuestas obsoletas.
+- Integridad institucional, identidad, permisos e historial conservados.
+- Herramientas iniciales: PHPUnit, TypeScript y Vitest existentes.
+- Adecuación incremental sin reconstrucción general.
+- Línea base de arquitectura y pruebas automatizadas: pendientes.
+- Workflows CI y bloqueo efectivo de integración: pendientes.
+- Asignaciones exclusivas C1 y C2: conservadas.
+- Acuerdos anteriores y artículo 15: conservados.
+- Pruebas funcionales aprobadas: no repetidas.
+- Base Backend: 3e125fcb1c51ef5f5ec1e453c2813c23a1a4c99e.
+- Base Frontend: cedca617d074495168983c77273f79f3b82c7c1d.
+- Sin migraciones, instalaciones ni modificaciones de código funcional.
+- Publicación documental: pendiente de autorización.
+- Vigencia: al publicarse en main de ambos repositorios.
+- Siguiente: ARQ-02, controles arquitectónicos Backend.
+
+## CID-SIGA-ARQ-FRONTEND-20261217-001
+
+- Fecha: 2026-12-17.
+- Equipo: SIGA-C2.
+- Etapa: ARQ-03.
+- Contrato objetivo: CID-SIGA v1.3.
+- Dependencia: CID-SIGA-ARQ-BACKEND-20261217-001.
+- Backend base: 3e125fcb1c51ef5f5ec1e453c2813c23a1a4c99e.
+- Frontend base: cedca617d074495168983c77273f79f3b82c7c1d.
+- Responsable: IA-ARQ-C2.
+- Controles nuevos mediante TypeScript AST y Vitest existentes.
+- Reglas cubiertas: ARQ-01, ARQ-02, ARQ-03, ARQ-05, ARQ-06 y control complementario ARQ-07.
+- Aislamiento modular, contratos publicos, capas y ciclos.
+- Componentes standalone y carga diferida.
+- Deteccion estatica de dependencias HTTP en presentacion.
+- Utilidad reutilizable de ultima busqueda vigente.
+- Pruebas arquitectonicas nuevas aprobadas: 10.
+- Pruebas unitarias nuevas de busqueda aprobadas: 5.
+- Total Vitest focalizado: 15 pruebas aprobadas.
+- TypeScript focalizado: aprobado.
+- Correccion ARQ-03-R01: captura estable de body para el recorrido AST en funciones anidadas.
+- Linea base original de 186 excepciones conservada mediante SHA256 identico.
+- Evidencia ARQ-03-R02: TypeScript aprobado y catorce pruebas Vitest aprobadas.
+- Evidencia ARQ-03-R03: filtro demasiado restrictivo; ninguna prueba ejecutada.
+- Evidencia ARQ-03-R04: exclusivamente la prueba de linea base pendiente aprobada.
+- Timeout de la prueba de inventario completo ampliado a 120 segundos.
+- Las catorce pruebas aprobadas no fueron ejecutadas nuevamente.
+- Inspector, utilidad de busquedas y linea base original conservados.
+- Ocho pruebas PHPUnit anteriores conservadas sin repeticion.
+- Linea base inicial SHA256: 63C04A2DCA5C97E434825481159774B380663AF2DFCA794AC930E3BC126CB531.
+- Excepciones iniciales: 186.
+- Regeneracion automatica de linea base: prohibida.
+- Las busquedas existentes no fueron modificadas ni declaradas funcionalmente certificadas.
+- Adecuacion del legado: incremental y autorizada.
+- CI obligatorio: pendiente ARQ-04.
+- Base de datos y componentes existentes: sin modificaciones.
+- Dependencias nuevas: ninguna.
+- Estado: aprobado tecnicamente; pendiente publicacion.
+
+
+
+## CID-SIGA-ARQ-CI-20261218-001
+
+- Equipo responsable: SIGA-C2.
+- Contrato objetivo: CID-SIGA v1.3, Articulo 16.
+- Etapa: ARQ-04, preparacion local de integracion continua.
+- Dependencias: ARQ-01, ARQ-02 y ARQ-03 aprobadas.
+- Evidencia anterior conservada: 8 PHPUnit y 15 Vitest.
+- No se repitieron pruebas arquitectonicas locales.
+- Workflow Backend: `.github/workflows/architecture.yml`.
+- Workflow Frontend: `.github/workflows/architecture.yml`.
+- Control Backend: `SIGA Architecture Backend`.
+- Control Frontend: `SIGA Architecture Frontend`.
+- Eventos futuros: push y pull_request sobre main.
+- Permisos del runner: lectura del repositorio.
+- Acciones externas fijadas mediante SHA.
+- Dependencias restauradas exclusivamente desde lockfiles.
+- Sin instalaciones adicionales en SIGA-C2.
+- Linea base Backend: 764 excepciones autorizadas.
+- Linea base Frontend: 186 excepciones autorizadas.
+- Prohibido ampliar automaticamente las excepciones.
+- Reduccion de deuda sujeta a revision institucional.
+- Sin ejecucion de migraciones ni acceso a la BD institucional.
+- Sin cambios funcionales, permisos o usuarios.
+- Avances locales de EF-06 preservados.
+- Sin commit, push, pull ni publicacion automatica.
+- Estado: CI_PREPARADO_LOCALMENTE.
+- Validacion real de GitHub Actions: pendiente.
+- Proteccion obligatoria de main: pendiente de autorizacion.
+- La publicacion inicial debe conciliar los avances EF-06
+  incluidos en el inventario arquitectonico Backend.
+- Requerir controles de estado estrictos y revision de cambios
+  en workflows, inspectores, pruebas y lineas base.
+- No permitir omision administrativa de controles obligatorios.
+- Siguiente etapa: ARQ-04-R01_PUBLICACION_Y_ACTIVACION_CI.
+
+## CID-SIGA-ARQ-CI-PUBLICACION-20261218-001
+
+- Fecha: 2026-12-18.
+- Equipo integrador: SIGA-C2; responsable: IA-ARQ-C2.
+- Contrato vigente: CID-SIGA v1.3, articulos 15 y 16.
+- Antecedente: CID-SIGA-ARQ-CI-20261218-001.
+- Etapas de referencia: ARQ-04-R03, ARQ-04-R04 y ARQ-04-R05.
+- Alcance: registrar el estado real de la publicacion de ARQ y EF-06, sin cambios funcionales.
+- Backend publicado en main: `cdcd461b50f1fef864a1cd4a1ff9968febfd288d` (13 archivos).
+- Frontend publicado en main: `57c4defe616380be4be71c205e6fb860f1144163` (12 archivos).
+- CID-SIGA v1.3: publicado en ambos repositorios oficiales.
+- G02 de ARQ-04-R05: aprobado, arboles locales limpios y alineacion con GitHub del 100 % en esa comprobacion.
+- Ejecucion GitHub Actions Backend: [50438719185](https://github.com/Gardurom/Backend/actions/runs/50438719185), control `SIGA Architecture Backend`, conclusion success.
+- Ejecucion GitHub Actions Frontend: [50439724036](https://github.com/SysNayarit/frontend/actions/runs/50439724036), control `SIGA Architecture Frontend`, conclusion success.
+- Pasos de proteccion de linea base y PHPUnit Backend; proteccion de linea base, TypeScript y Vitest Frontend: aprobados en sus respectivas ejecuciones.
+- Evidencia local anterior: 8 pruebas PHPUnit y 15 Vitest conservadas; sin repeticion local ni relanzamiento manual de workflows.
+- Lineas base autorizadas conservadas: 764 excepciones Backend y 186 Frontend. No se autoriza su regeneracion automatica.
+- Consulta remota previa a este registro: ambas ramas main sin proteccion activa y sin rulesets registrados.
+- CI ejecutado y aprobado: SI. Bloqueo obligatorio de integracion mediante GitHub: PENDIENTE.
+- ARQ-04: publicacion y ejecucion CI aprobadas; cierre definitivo pendiente de activar y verificar los controles obligatorios sobre main.
+- Hasta la activacion efectiva, aplicar la revision arquitectonica focalizada previa a cada publicacion exigida por el articulo 16.7, sin repetir pruebas aprobadas que no resulten afectadas.
+- EF-06: incremento de codigo fuente de identidad y verificacion de dispositivos publicado; instalacion de la interfaz migratoria del verificador, activacion operativa y validaciones pendientes no acreditadas por esta publicacion.
+- Sin nuevas migraciones, cambios de base de datos, instalaciones locales, modificaciones de permisos ni activacion de rastreo durante este registro.
+- Publicacion autorizada exclusivamente de este checkpoint, conservando los anteriores y las asignaciones C1/C2.
+- Este registro es documental: no cambia el contrato ni activa reglas de GitHub; los workflows normales pueden ejecutarse para los nuevos commits documentales.
+- Sincronizacion posterior: un incremento documental por repositorio; conciliar con fast-forward autorizado antes de iniciar la siguiente tarea, conforme al articulo 11.
+- Siguiente: cierre de la proteccion obligatoria de CI cuando exista acceso administrativo suficiente; continuacion de EF-06 bajo los acuerdos vigentes y previa alineacion.
+
+
+## CID-SIGA-ARQ-CONTRATOS-ANGULAR-001
+
+- Fecha: 2026-12-19.
+- Equipo responsable: SIGA-C2.
+- Etapa: ARQ-05-P03.
+- Contrato: CID-SIGA v1.3.
+- Dependencia: ARQ-05-P02 aprobada tecnicamente.
+- Contratos Angular: Identidad, Autenticacion, Personas y Usuarios.
+- Composicion: proveedores institucionales registrados en src/main.ts.
+- Servicios de autenticacion existentes: reutilizados.
+- Transporte: puerto tipado y adaptador de infraestructura.
+- API REST existente: conservada, sin endpoints nuevos.
+- Nuevos archivos TypeScript: 6.
+- Validacion TypeScript del incremento: aprobada.
+- Diferencias arquitectonicas respecto a la linea base: 0.
+- Excepciones nuevas: 0.
+- Lineas base e inspectores: intactos.
+- Pruebas Backend y Vitest previamente aprobadas: no repetidas.
+- Modulos academicos SIGA-C1: intactos.
+- Doce archivos locales ARQ-05-P02 Backend: conservados.
+- Avances EF-06: conservados.
+- Migraciones, instalaciones y escrituras institucionales: ninguna.
+- Administracion de cuentas y flujos visuales compartidos: pendientes de integracion.
+- Validacion autenticada real: pendiente.
+- Publicacion: pendiente de autorizacion.
+- Siguiente etapa: ARQ-05-P04.
+
+## CID-SIGA-COORDINACION-001
+
+- Fecha del acuerdo: 2026-12-19.
+- Contrato anterior: CID-SIGA v1.3.
+- Contrato aprobado: CID-SIGA v1.4.
+- Artículo incorporado: 17.
+- Autoridad final: titular del proyecto.
+- Responsable de integración normativa: SIGA-C2.
+- Responsable de adecuación: SIGA-C1.
+- Alcance: todos los módulos y procedimientos institucionales.
+- Dependencias: CID-SIGA v1.3, G02 y asignaciones vigentes.
+- Backend de partida: 95b3e59fd9bb2dd7775a5b2747871ec3888308e8.
+- Frontend de partida: 3caae8e85da201c16192733cdb608163b72d9637.
+- Autorización de formalización y publicación: recibida.
+- Vigencia: publicación conjunta en main de ambos repositorios.
+- Commits de publicación: identificables por este acuerdo en Git.
+- Validación documental: coherencia de los contratos y del registro.
+- Equivalencia visual y funcional: pendiente de evidencia conjunta.
+- Pruebas funcionales anteriores: conservadas.
+- Migraciones y modificaciones de permisos: fuera de alcance.
+
+### Rectoría exclusiva
+
+SIGA-C2 es el equipo rector del proyecto SIGA y mantiene
+la estructura principal completa en ejecución.
+
+Previa autorización del titular del proyecto, SIGA-C2 es el
+único equipo autorizado para formalizar, modificar y publicar:
+
+- El Contrato Institucional de Desarrollo SIGA.
+- Los acuerdos y directrices institucionales.
+- La metodología y forma de trabajo.
+- La arquitectura principal y transversal.
+- Las reglas de desarrollo y organización modular.
+- Las asignaciones y responsabilidades institucionales.
+- Los procedimientos de sincronización y publicación.
+- Las reglas de arquitectura e integración continua.
+
+El titular del proyecto conserva la autoridad final.
+
+SIGA-C1 conserva sus responsabilidades de desarrollo,
+puede presentar propuestas de modificación y registrar sus
+avances y checkpoints técnicos.
+
+SIGA-C1 deberá adecuarse a la estructura principal definida por
+SIGA-C2 y abstenerse de modificar unilateralmente los acuerdos,
+la metodología, las reglas transversales y el contrato.
+
+Toda instrucción o acuerdo transversal deberá formalizarse
+mediante SIGA-C2 y publicarse en GitHub.
+
+Los equipos y sus asistentes consultarán los documentos
+institucionales publicados antes de intervenir.
+
+La coordinación ordinaria no requerirá que el titular traslade
+manualmente acuerdos entre conversaciones de SIGA-C1 y SIGA-C2.
+
+### Equivalencia institucional
+
+SIGA-C2 desarrolla y mantiene la estructura completa de referencia.
+
+SIGA-C1 deberá reproducir la estructura institucional publicada
+y mantener equivalencia funcional y visual con SIGA-C2.
+
+Para una misma versión institucional publicada, ambos equipos
+deberán conservar:
+
+- La misma estructura de módulos y carpetas en cada repositorio.
+- La misma arquitectura institucional.
+- Los mismos contratos públicos.
+- La misma interfaz oficial.
+- Los mismos menús, submenús y navegación.
+- Las mismas rutas y funcionalidades publicadas.
+- Los mismos módulos activos para el administrador institucional.
+- Las mismas capacidades efectivas para administradores equivalentes.
+- Las mismas reglas institucionales de autorización.
+- La misma organización visual de los módulos compartidos.
+
+Las contribuciones aprobadas de SIGA-C1 también deberán
+incorporarse a SIGA-C2 mediante GitHub.
+
+Los incrementos locales todavía no publicados se conservarán
+y se distinguirán expresamente de la versión institucional.
+
+La existencia de diferencias temporales durante un desarrollo
+no autoriza mantener versiones institucionales incompatibles.
+
+### Continuidad
+
+- Conservar los avances exclusivos de ambos equipos.
+- Identificar las diferencias reales de la interfaz administrativa.
+- Corregir las diferencias bajo coordinación de SIGA-C2.
+- Adecuar SIGA-C1 mediante sincronización institucional autorizada.
+- Registrar posteriormente la evidencia de equivalencia funcional.
+
+
+## SIGA-C2-ESPEJO-PUB05-INTEGRACION-001
+
+- 2026-12-19 | SIGA-C2 | CID-SIGA v1.4 | Entrega tecnica SIGA-C1-PUB-05.
+- Bases de integracion 484b0ea21ada90e5e01cf91a0ec8497f008273e4 y 31c91f7a21838a16857d1c383194aa894bbae9a3.
+- Docentes y Materias. Se conserva el piloto historico fuera del CI.
+- PUB-03 adaptado con puertos publicos para edicion de persona y acceso.
+- Composicion diferida en app.routes.ts. Sin ampliar permisos.
+- Retiro exclusivo de las cuatro excepciones obsoletas de PUB-03 (186 a 182).
+- Candidato Angular comprobado en entorno aislado. SHA256 del conjunto 3612819f66fde17ec1e0e2b2a68af19e1038e0846e11f50e496e457986eb57e4.
+- Integracion local. Pendientes validacion autenticada, equivalencia visual y publicacion.
+
+
+## CID-SIGA-ESPEJO-001-P03-UI-001
+
+Fecha UTC: 2026-12-19T20:39:06.196Z
+
+- Contexto administrativo de Materias corregido.
+- Subrutas de Materias contempladas.
+- Textos de navegacion recuperados.
+- Etiqueta de accesibilidad y simbolo de Inicio corregidos.
+- Enlaces y permisos originales conservados.
+- Comprobaciones nuevas P03: 8.
+
+## CID-SIGA-ESPEJO-001-P04-LOGICA-001
+
+Fecha UTC: 2026-12-19T20:39:06.196Z
+
+- Compilador Angular existente utilizado en memoria.
+- Seis plantillas institucionales analizadas.
+- Condiciones de navegacion y permisos verificadas.
+- Comprobaciones nuevas P04: 70.
+- Escenarios de permisos controlados en memoria.
+- Sin navegadores ni acceso a PostgreSQL.
+- Identidad real y equivalencia visual pendientes.
+
+## CID-SIGA-ESPEJO-001-P05-CONSOLIDACION-001
+
+Fecha UTC: 2026-12-19T20:39:06.196Z
+
+Equipo rector: SIGA-C2.
+
+Contrato vigente: CID-SIGA v1.4.
+
+- Integracion local PUB-05 conservada.
+- Contratos publicos de Docentes y Materias conservados.
+- Excepciones Angular conservadas: 182.
+- Cambios anteriores protegidos: 21 archivos.
+- Incorporacion de dos correcciones funcionales Angular.
+- Sin ampliacion de permisos ni nuevas dependencias.
+- Sin migraciones, modificaciones de BD o cambios de roles.
+- Sin intervencion en el equipo SIGA-C1.
+
+### Referencias de preparacion
+
+- Backend base: 484b0ea21ada90e5e01cf91a0ec8497f008273e4
+- Frontend base: 31c91f7a21838a16857d1c383194aa894bbae9a3
+- Integracion Angular previa SHA256: 3612819f66fde17ec1e0e2b2a68af19e1038e0846e11f50e496e457986eb57e4
+- Layout corregido Git blob: 1474492cb1db0e3c578dad37d79fb9a0234d1fe4
+- Menu corregido Git blob: eabd25eb3b71d23eb3af0626db302aee08364544
+
+### Pendientes
+
+- Verificacion autenticada del administrador real.
+- Equivalencia visual entre equipos.
+- Autorizacion y publicacion controlada.
+- Confirmacion del CI de los nuevos commits.
+- Alineacion posterior de SIGA-C1 mediante GitHub.
+
+Estado: preparacion local. Sin publicacion.

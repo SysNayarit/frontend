@@ -1,0 +1,3455 @@
+diff --git a/scripts/architecture/academic-boundaries.cjs b/scripts/architecture/academic-boundaries.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d05ee215b7d44d5e3ff34cbc911bf90da2539115
+--- /dev/null
++++ b/scripts/architecture/academic-boundaries.cjs
+@@ -0,0 +1,430 @@
++"use strict";
++
++const fs = require("node:fs");
++const path = require("node:path");
++const ts = require("typescript");
++
++const root = path.resolve(__dirname, "../..");
++const app = path.join(root, "src/app");
++const academic = path.join(app, "academico");
++
++const features = [
++  "docentes",
++  "materias",
++  "cadetes",
++  "horarios",
++  "evaluacion-docente",
++];
++
++function filesIn(directory) {
++  if (!fs.existsSync(directory)) return [];
++
++  const result = [];
++
++  for (const entry of fs.readdirSync(directory, {
++    withFileTypes: true,
++  })) {
++    const file = path.join(directory, entry.name);
++
++    if (entry.isSymbolicLink()) continue;
++
++    if (entry.isDirectory()) {
++      result.push(...filesIn(file));
++    } else if (
++      entry.isFile() &&
++      entry.name.endsWith(".ts") &&
++      !entry.name.endsWith(".spec.ts") &&
++      !entry.name.endsWith(".d.ts")
++    ) {
++      result.push(file);
++    }
++  }
++
++  return result.sort();
++}
++
++function sourceFile(file, source) {
++  return ts.createSourceFile(
++    file,
++    source,
++    ts.ScriptTarget.Latest,
++    true,
++    ts.ScriptKind.TS
++  );
++}
++
++function visit(node, callback) {
++  callback(node);
++  ts.forEachChild(node, child => visit(child, callback));
++}
++
++function checkedFeature(source, file, feature) {
++  const ast = sourceFile(file, source);
++  const violations = [];
++
++  const relative = path.relative(
++    path.join(academic, feature),
++    file
++  ).replaceAll("\\", "/");
++
++  const dataAccess = relative.startsWith("data-access/");
++
++  function checkImport(specifier, node) {
++    if (
++      !dataAccess &&
++      specifier === "@angular/common/http"
++    ) {
++      const clause = node.importClause;
++
++      const bindings = clause?.namedBindings;
++
++      const errorTypeOnly =
++        !clause?.name &&
++        bindings &&
++        ts.isNamedImports(bindings) &&
++        bindings.elements.every(item =>
++          (item.propertyName ?? item.name).text ===
++            "HttpErrorResponse"
++        );
++
++      if (!errorTypeOnly) {
++        violations.push("HTTP_FUERA_DE_DATA_ACCESS");
++      }
++    }
++
++    if (
++      !dataAccess &&
++      (specifier === "axios" || specifier.startsWith("axios/"))
++    ) {
++      violations.push("TRANSPORTE_HTTP_FUERA_DE_DATA_ACCESS");
++    }
++
++    if (specifier.startsWith(".")) {
++      const resolved = path.resolve(
++        path.dirname(file),
++        specifier
++      );
++
++      for (const other of features) {
++        if (other === feature) continue;
++
++        const target = path.join(academic, other);
++
++        if (
++          resolved === target ||
++          resolved.startsWith(target + path.sep)
++        ) {
++          const publicApi = path.join(target, "public-api");
++
++          if (
++            resolved !== publicApi &&
++            resolved !== publicApi + ".ts"
++          ) {
++            violations.push(
++              "DEPENDENCIA_INTERMODULAR_INTERNA:" + other
++            );
++          }
++        }
++      }
++    }
++  }
++
++  visit(ast, node => {
++    if (
++      (ts.isImportDeclaration(node) ||
++       ts.isExportDeclaration(node)) &&
++      node.moduleSpecifier &&
++      ts.isStringLiteral(node.moduleSpecifier)
++    ) {
++      checkImport(node.moduleSpecifier.text, node);
++    }
++
++    if (ts.isCallExpression(node)) {
++      const callee = node.expression;
++
++      if (
++        (callee.kind === ts.SyntaxKind.ImportKeyword ||
++         (ts.isIdentifier(callee) && callee.text === "require")) &&
++        node.arguments.length === 1 &&
++        ts.isStringLiteral(node.arguments[0])
++      ) {
++        checkImport(node.arguments[0].text, node);
++      }
++
++      if (!dataAccess) {
++        if (
++          ts.isIdentifier(callee) &&
++          callee.text === "fetch"
++        ) {
++          violations.push("FETCH_FUERA_DE_DATA_ACCESS");
++        }
++
++        if (
++          ts.isPropertyAccessExpression(callee) &&
++          callee.name.text === "fetch"
++        ) {
++          violations.push("FETCH_FUERA_DE_DATA_ACCESS");
++        }
++      }
++    }
++
++    if (
++      !dataAccess &&
++      ts.isNewExpression(node) &&
++      ts.isIdentifier(node.expression) &&
++      node.expression.text === "XMLHttpRequest"
++    ) {
++      violations.push("XHR_FUERA_DE_DATA_ACCESS");
++    }
++  });
++
++  return [...new Set(violations)];
++}
++
++function selfTest() {
++  const base = path.join(
++    academic,
++    "docentes",
++    "presentation",
++    "page.ts"
++  );
++
++  const examples = [
++    {
++      source: "export class Page {}",
++      file: base,
++      rejected: false,
++    },
++    {
++      source:
++        'import { HttpClient } from "@angular/common/http";',
++      file: base,
++      rejected: true,
++    },
++    {
++      source:
++        'import { HttpErrorResponse } from "@angular/common/http";',
++      file: base,
++      rejected: false,
++    },
++    {
++      source: 'fetch("/api/academico/docentes");',
++      file: base,
++      rejected: true,
++    },
++    {
++      source:
++        'import { HttpClient } from "@angular/common/http";',
++      file: path.join(
++        academic, "docentes", "data-access", "service.ts"
++      ),
++      rejected: false,
++    },
++    {
++      source:
++        'import { MateriasService } from "../../materias/data-access/service";',
++      file: base,
++      rejected: true,
++    },
++    {
++      source:
++        'import { Materias } from "../../materias/public-api";',
++      file: base,
++      rejected: false,
++    },
++  ];
++
++  examples.forEach((example, index) => {
++    const rejected = checkedFeature(
++      example.source,
++      example.file,
++      "docentes"
++    ).length > 0;
++
++    if (rejected !== example.rejected) {
++      throw new Error(
++        "AUTOPRUEBA_ARQUITECTURA_ANGULAR_" + (index + 1)
++      );
++    }
++  });
++
++  console.log(
++    "AUTOPRUEBAS_VERIFICADOR_ANGULAR=" + examples.length
++  );
++}
++
++function hasLazyFeature(feature) {
++  const target = path.join(academic, feature);
++  const routes = filesIn(app).filter(file =>
++    file.endsWith(".routes.ts")
++  );
++
++  return routes.some(file => {
++    const ast = sourceFile(
++      file,
++      fs.readFileSync(file, "utf8")
++    );
++
++    let found = false;
++
++    visit(ast, node => {
++      if (
++        ts.isPropertyAssignment(node) &&
++        node.name &&
++        (
++          ts.isIdentifier(node.name) ||
++          ts.isStringLiteral(node.name)
++        ) &&
++        node.name.text === "loadChildren"
++      ) {
++        visit(node.initializer, inner => {
++          if (
++            ts.isCallExpression(inner) &&
++            inner.expression.kind ===
++              ts.SyntaxKind.ImportKeyword &&
++            inner.arguments.length === 1 &&
++            ts.isStringLiteral(inner.arguments[0])
++          ) {
++            const resolved = path.resolve(
++              path.dirname(file),
++              inner.arguments[0].text
++            );
++
++            if (
++              resolved.startsWith(target + path.sep) &&
++              /\.routes(?:\.ts)?$/.test(resolved)
++            ) {
++              found = true;
++            }
++          }
++        });
++      }
++    });
++
++    return found;
++  });
++}
++
++selfTest();
++
++const pilot = process.argv.includes("--pilot");
++
++const argument = process.argv.find(value =>
++  value.startsWith("--require=")
++);
++
++const required = argument
++  ? argument.slice("--require=".length).split(",")
++  : ["docentes", "materias"];
++
++if (
++  !required.length ||
++  required.some(feature => !features.includes(feature))
++) {
++  throw new Error("ALCANCE_MODULAR_INVALIDO");
++}
++
++let scanned = 0;
++let violations = 0;
++let missing = 0;
++
++for (const feature of required) {
++  const directory = path.join(academic, feature);
++  const files = filesIn(directory);
++
++  const services = filesIn(
++    path.join(directory, "data-access")
++  ).filter(file => file.endsWith(".service.ts"));
++
++  const presentation = filesIn(
++    path.join(directory, "presentation")
++  );
++
++  const lazy = hasLazyFeature(feature);
++
++  const complete =
++    files.length > 0 &&
++    services.length > 0 &&
++    presentation.length > 0 &&
++    lazy;
++
++  if (!complete) missing++;
++
++  console.log(
++    `FEATURE=${feature}|ARCHIVOS=${files.length}` +
++    `|SERVICIOS=${services.length}` +
++    `|LAZY_LOAD_CHILDREN=${lazy}` +
++    `|ESTRUCTURA=${complete ? "PRESENTE" : "INCOMPLETA"}`
++  );
++
++  for (const file of files) {
++    scanned++;
++
++    const problems = checkedFeature(
++      fs.readFileSync(file, "utf8"),
++      file,
++      feature
++    );
++
++    for (const problem of problems) {
++      violations++;
++
++      console.log(
++        `INFRACCION=${path.relative(root, file)}|${problem}`
++      );
++    }
++  }
++}
++
++let legacyHttp = 0;
++
++const legacyFiles = filesIn(
++  path.join(academic, "presentation")
++);
++
++for (const file of legacyFiles) {
++  const ast = sourceFile(
++    file,
++    fs.readFileSync(file, "utf8")
++  );
++
++  let directHttp = false;
++
++  visit(ast, node => {
++    if (
++      ts.isImportDeclaration(node) &&
++      ts.isStringLiteral(node.moduleSpecifier) &&
++      node.moduleSpecifier.text === "@angular/common/http"
++    ) {
++      const bindings = node.importClause?.namedBindings;
++
++      if (
++        bindings &&
++        ts.isNamedImports(bindings) &&
++        bindings.elements.some(item =>
++          (item.propertyName ?? item.name).text === "HttpClient"
++        )
++      ) {
++        directHttp = true;
++      }
++    }
++  });
++
++  if (directHttp) legacyHttp++;
++}
++
++console.log("LEGADO_ACADEMICO_HTTP_DIRECTO=" + legacyHttp);
++console.log("ARCHIVOS_MODULARES_VERIFICADOS=" + scanned);
++console.log("INFRACCIONES_FRONTEND=" + violations);
++console.log("MODULOS_INCOMPLETOS_FRONTEND=" + missing);
++
++if (violations > 0) {
++  process.exit(1);
++}
++
++if (missing > 0 || scanned === 0) {
++  console.log("CONFORMIDAD_ARQUITECTURA_FRONTEND=PENDIENTE");
++  process.exit(pilot ? 0 : 2);
++}
++
++console.log("CONTROLES_ESTATICOS_FRONTEND=APROBADOS");
+diff --git a/src/app/academico/docentes/data-access/docentes.service.ts b/src/app/academico/docentes/data-access/docentes.service.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5dc5a378ddf53b83a9b9a28d2d11744f2d3a48fe
+--- /dev/null
++++ b/src/app/academico/docentes/data-access/docentes.service.ts
+@@ -0,0 +1,94 @@
++import { HttpClient, HttpHeaders, HttpParams } from "@angular/common/http";
++import { Injectable, inject } from "@angular/core";
++import { Observable } from "rxjs";
++
++type QueryOptions = {
++  headers?: HttpHeaders | Record<string, string | string[]>;
++  params?: HttpParams | Record<
++    string,
++    string | number | boolean |
++    ReadonlyArray<string | number | boolean>
++  >;
++  withCredentials?: boolean;
++};
++
++@Injectable({ providedIn: "root" })
++export class DocentesService {
++  private readonly http = inject(HttpClient);
++
++  private endpoint(base: string, suffix: string): string {
++    if (
++      suffix &&
++      (!suffix.startsWith("?") && !suffix.startsWith("/"))
++    ) {
++      throw new Error("Ruta institucional incompatible.");
++    }
++
++    if (suffix.startsWith("//")) {
++      throw new Error("Ruta institucional incompatible.");
++    }
++
++    return base + suffix;
++  }
++
++  listar<T>(
++    suffix = "",
++    options?: QueryOptions
++  ): Observable<T> {
++    return this.http.get<T>(
++      this.endpoint("/api/academico/formadores", suffix),
++      options
++    );
++  }
++
++  detalle<T>(
++    suffix: string,
++    options?: QueryOptions
++  ): Observable<T> {
++    return this.http.get<T>(
++      this.endpoint("/api/academico/formadores", suffix),
++      options
++    );
++  }
++
++  consultarPersonas<T>(
++    suffix = "",
++    options?: QueryOptions
++  ): Observable<T> {
++    return this.http.get<T>(
++      this.endpoint("/api/personas", suffix),
++      options
++    );
++  }
++
++  consultarUsuarios<T>(
++    suffix = "",
++    options?: QueryOptions
++  ): Observable<T> {
++    return this.http.get<T>(
++      this.endpoint("/api/usuarios", suffix),
++      options
++    );
++  }
++
++  consultarEvaluacion<T>(
++    suffix = "",
++    options?: QueryOptions
++  ): Observable<T> {
++    return this.http.get<T>(
++      this.endpoint("/api/academico/evaluacion-docente", suffix),
++      options
++    );
++  }
++
++  registrar<T>(
++    payload: unknown,
++    options?: QueryOptions
++  ): Observable<T> {
++    return this.http.post<T>(
++      "/api/academico/formadores",
++      payload,
++      options
++    );
++  }
++}
+diff --git a/src/app/academico/docentes/docentes.routes.ts b/src/app/academico/docentes/docentes.routes.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..11c63f8e0c4f0cf0f2dc24cac4e240816cc049cc
+--- /dev/null
++++ b/src/app/academico/docentes/docentes.routes.ts
+@@ -0,0 +1,17 @@
++import { Routes } from "@angular/router";
++
++export const DOCENTES_ROUTES: Routes = [
++  {
++    path: "consulta",
++    loadComponent: () =>
++      import("./presentation/pages/academic-formadores-consulta-page.component")
++        .then(m => m.AcademicFormadoresConsultaPageComponent),
++  },
++  {
++    path: "",
++    pathMatch: "full",
++    loadComponent: () =>
++      import("./presentation/pages/academic-trainers-page.component")
++        .then(m => m.AcademicTrainersPageComponent),
++  },
++];
+diff --git a/src/app/academico/docentes/presentation/pages/academic-formadores-consulta-page.component.ts b/src/app/academico/docentes/presentation/pages/academic-formadores-consulta-page.component.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8280872af0a52136ad2d7bf1f081a23a71fac71
+--- /dev/null
++++ b/src/app/academico/docentes/presentation/pages/academic-formadores-consulta-page.component.ts
+@@ -0,0 +1,821 @@
++import { Subject as DocentesSubject, Observable as DocentesObservable, switchMap as docentesSwitchMap, tap as docentesTap, catchError as docentesCatchError, EMPTY as DOCENTES_EMPTY } from "rxjs";
++import { DocentesService } from "../../data-access/docentes.service";
++import { HttpErrorResponse } from "@angular/common/http";
++import {
++  ChangeDetectionStrategy,
++  Component,
++  DestroyRef,
++  computed,
++  inject,
++  signal,
++} from "@angular/core";
++import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
++import { RouterLink } from "@angular/router";
++import { firstValueFrom } from "rxjs";
++import { AuthContextService } from "../../../../auth/auth-context.service";
++import { PersonService } from "../../../../personas/person.service";
++import type { PersonUpdateRequest } from "../../../../personas/person.models";
++import {
++  createPersonForm,
++  normalizePersonForm,
++  personFormValueFromDetail,
++  personFormHasErrors,
++  personFormValidationErrorsFromResponse,
++  personUpdateRequest,
++  validatePersonForm,
++  type PersonFormValue,
++  type PersonFormValidationErrors,
++} from "../../../../personas/presentation/forms/person-form";
++import { PersonaEditFormComponent } from "../../../../personas/presentation/organisms/persona-edit-form/persona-edit-form.component";
++import { UserAccessPanelComponent } from "../../../../usuarios/presentation/organisms/user-access-panel/user-access-panel.component";
++import type { UserSummary } from "../../../../usuarios/user.models";
++import type { UserAccessResponse } from "../../../../usuarios/user-access.models";
++
++interface Trainer {
++  id_registro: string;
++  id_persona: string;
++  num_expediente: string | null;
++  nombres: string;
++  apellido_paterno: string | null;
++  apellido_materno: string | null;
++  estatus_persona: string;
++}
++
++interface TrainerManagement {
++  data: Trainer;
++  gestion: {
++    usuarios_visibles: boolean;
++    perfiles_visibles: boolean;
++    usuario: (UserSummary & {
++      perfiles: Array<{ id: number; code: string; name: string }>;
++    }) | null;
++  };
++}
++
++interface TrainerListing {
++  data: Trainer[];
++  meta: {
++    total: number;
++    current_page: number;
++    per_page: number;
++    last_page: number;
++  };
++}
++
++type StateFilter = "TODOS" | "ACTIVO" | "NO_ACTIVO";
++
++import { AcademicTrainersNavigationComponent } from "../../../presentation/components/academic-trainers-navigation.component";
++@Component({
++  selector: "app-academic-formadores-consulta-page",
++  standalone: true,
++  imports: [
++    RouterLink,
++    AcademicTrainersNavigationComponent,
++    PersonaEditFormComponent,
++    UserAccessPanelComponent,
++  ],
++  changeDetection: ChangeDetectionStrategy.OnPush,
++  template: `
++    <main class="mx-auto max-w-7xl space-y-6 px-4 py-6">
++      <app-academic-trainers-navigation />
++      <header class="space-y-3">
++        <a
++          routerLink="/academico/formadores"
++          class="text-sm font-semibold text-[#611232] underline"
++        >
++          Personal formador
++        </a>
++
++        <h1 class="text-2xl font-bold text-[#611232]">
++          Consulta e indicadores de formadores
++        </h1>
++
++        <p class="text-sm text-gray-700">
++          Consulta institucional por nombre o expediente. Los indicadores
++          de estado corresponden únicamente a la página consultada.
++        </p>
++      </header>
++
++      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
++        <div class="grid gap-4 md:grid-cols-3">
++          <div class="md:col-span-2">
++            <label for="formadores-buscar" class="block text-sm font-semibold">
++              Buscar por nombre o expediente
++            </label>
++
++            <input
++              id="formadores-buscar"
++              data-testid="formadores-buscar"
++              type="search"
++              [value]="searchText()"
++              (input)="updateSearch($event)"
++              (keydown.enter)="search()"
++              placeholder="Nombre o número de expediente"
++              class="mt-2 w-full rounded-xl border border-gray-300 p-3 text-sm"
++            />
++          </div>
++
++          <div>
++            <label for="formadores-estado" class="block text-sm font-semibold">
++              Filtrar estado en la página
++            </label>
++
++            <select
++              id="formadores-estado"
++              [disabled]="managementBusy()"
++              data-testid="formadores-estado"
++              [value]="stateFilter()"
++              (change)="changeState($event)"
++              class="mt-2 w-full rounded-xl border border-gray-300 p-3 text-sm"
++            >
++              <option value="TODOS">Todos</option>
++              <option value="ACTIVO">Activos</option>
++              <option value="NO_ACTIVO">No activos</option>
++            </select>
++          </div>
++        </div>
++
++        <div class="mt-4 flex flex-wrap gap-3">
++          <button
++            type="button"
++            (click)="search()"
++            [disabled]="loading() || managementBusy()"
++            class="rounded-xl bg-[#611232] px-5 py-3 font-semibold text-white disabled:opacity-50"
++          >
++            Buscar
++          </button>
++
++          <button
++            type="button"
++            (click)="clear()"
++            [disabled]="loading() || managementBusy()"
++            class="rounded-xl border border-gray-300 px-5 py-3 font-semibold text-[#611232] disabled:opacity-50"
++          >
++            Limpiar filtros
++          </button>
++
++          @if (canRegister() && permitted("personas.ver")) {
++            <a routerLink="/academico/formadores"
++               class="rounded-xl bg-[#611232] px-5 py-3 font-semibold text-white"
++               data-testid="siga-docente-nuevo">
++              Nuevo individual
++            </a>
++          }
++
++          @if (canRegister()) {
++            <a routerLink="/academico/importaciones/formadores"
++               class="rounded-xl border px-5 py-3 font-semibold text-[#611232]">
++              Nuevo masivo: validar Excel
++            </a>
++          }
++
++          @if (permitted("personas.ver") && permitted("personas.crear")) {
++            <a routerLink="/personas"
++               class="rounded-xl border px-5 py-3 font-semibold text-[#611232]">
++              Registrar Persona
++            </a>
++          }
++        </div>
++      </section>
++
++      @if (managementNotice()) {
++        <p role="status" class="rounded-lg bg-green-50 p-3 text-green-800">
++          {{ managementNotice() }}
++        </p>
++      }
++
++      <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores de formadores">
++        <div class="rounded-2xl border border-gray-200 bg-white p-5">
++          <p class="text-sm text-gray-600">Total de la búsqueda</p>
++          <p class="mt-2 text-3xl font-bold text-[#611232]" data-testid="formadores-total">
++            {{ total() }}
++          </p>
++        </div>
++
++        <div class="rounded-2xl border border-gray-200 bg-white p-5">
++          <p class="text-sm text-gray-600">Activos en página</p>
++          <p class="mt-2 text-3xl font-bold">{{ activePage() }}</p>
++        </div>
++
++        <div class="rounded-2xl border border-gray-200 bg-white p-5">
++          <p class="text-sm text-gray-600">No activos en página</p>
++          <p class="mt-2 text-3xl font-bold">{{ inactivePage() }}</p>
++        </div>
++
++        <div class="rounded-2xl border border-gray-200 bg-white p-5">
++          <p class="text-sm text-gray-600">Visibles con filtro</p>
++          <p class="mt-2 text-3xl font-bold">{{ visibleRows().length }}</p>
++        </div>
++      </section>
++
++      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
++        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
++          <h2 class="text-lg font-bold text-[#611232]">Directorio de formadores</h2>
++
++          <p class="text-sm text-gray-600">
++            Página {{ page() }} de {{ lastPage() }}
++          </p>
++        </div>
++
++        @if (loading()) {
++          <p role="status" class="py-5 text-sm">Consultando formadores...</p>
++        }
++
++        @if (error()) {
++          <p role="alert" class="rounded-lg border border-red-300 p-3 text-sm text-red-800">
++            {{ error() }}
++          </p>
++        }
++
++        @if (!loading() && !error()) {
++          <div class="overflow-x-auto">
++            <table class="w-full min-w-[650px] border-collapse text-left text-sm">
++              <thead class="border-b border-gray-300 bg-gray-50">
++                <tr>
++                  <th class="p-3">Expediente</th>
++                  <th class="p-3">Personal formador</th>
++                  <th class="p-3">Estado de Persona</th>
++                  <th class="p-3">Gestión</th>
++                </tr>
++              </thead>
++
++              <tbody>
++                @for (person of visibleRows(); track person.id_registro) {
++                  <tr class="border-b border-gray-200">
++                    <td class="p-3">{{ person.num_expediente || "No registrado" }}</td>
++                    <td class="p-3 font-medium">{{ fullName(person) }}</td>
++                    <td class="p-3">{{ person.estatus_persona }}</td>
++                    <td class="p-3">
++                      <button type="button"
++                        data-testid="siga-docente-gestionar"
++                        [disabled]="managementBusy()"
++                        [attr.aria-expanded]="selectedTrainer()?.id_registro === person.id_registro"
++                        (click)="openManagement(person)"
++                        class="rounded-lg border border-[#611232] px-3 py-2
++                               font-semibold text-[#611232] disabled:opacity-50">
++                        Gestionar
++                      </button>
++                    </td>
++                  </tr>
++
++                  @if (selectedTrainer()?.id_registro === person.id_registro) {
++                    <tr>
++                      <td colspan="4" class="p-4">
++                        <section class="space-y-4 rounded-xl border bg-white p-4"
++                                 data-testid="siga-docente-gestion-contextual">
++                          <div class="flex flex-wrap items-center justify-between gap-3">
++                            <div>
++                              <h3 class="text-lg font-bold text-[#611232]">
++                                {{ fullName(person) }}
++                              </h3>
++                              <p>Expediente: {{ person.num_expediente || "No registrado" }}</p>
++                            </div>
++                            <button type="button"
++                              [disabled]="managementBusy()"
++                              (click)="closeManagement()"
++                              class="rounded-lg border px-3 py-2">
++                              Cerrar
++                            </button>
++                          </div>
++
++                          @if (managementLoading()) {
++                            <p role="status">Consultando identidad institucional...</p>
++                          }
++
++                          @if (managementError()) {
++                            <p role="alert" class="text-red-700">
++                              {{ managementError() }}
++                            </p>
++                          }
++
++                          @if (management(); as detail) {
++                            <div class="flex flex-wrap gap-2">
++                              @if (canEditPerson()) {
++                                <button type="button"
++                                  [disabled]="managementBusy()"
++                                  (click)="startEdit()"
++                                  data-testid="siga-docente-editar"
++                                  class="rounded-lg border px-3 py-2 font-semibold text-[#611232]">
++                                  Editar Persona
++                                </button>
++                              }
++
++                              @if (permitted("academico.organizacion.ver")) {
++                                <a routerLink="/academico/evaluacion-docente/preparacion"
++                                  [queryParams]="{ id_formador: person.id_registro }"
++                                  class="rounded-lg border px-3 py-2 font-semibold text-[#611232]">
++                                  Modificar asignaciones y consultar evaluaciones
++                                </a>
++                              }
++
++                              @if (permitted("academico.horarios.ver")) {
++                                <a routerLink="/academico/organizacion/horarios"
++                                  class="rounded-lg border px-3 py-2 font-semibold text-[#611232]">
++                                  Gestionar horarios académicos
++                                </a>
++                              }
++
++                              @if (permitted("personas.ver") &&
++                                (permitted("personas.baja") ||
++                                 permitted("personas.reingreso"))) {
++                                <a routerLink="/personas"
++                                  class="rounded-lg border px-3 py-2 font-semibold text-[#611232]">
++                                  Baja o reingreso institucional
++                                </a>
++                              }
++                            </div>
++
++                            @if (editBusy()) {
++                              <p role="status">Procesando edición...</p>
++                            } @else if (editOriginal() !== null && canEditPerson()) {
++                              <app-persona-edit-form
++                                [form]="personForm"
++                                [errorMessage]="editError()"
++                                [nombresError]="editErrors().nombres"
++                                [apellidosError]="editErrors().apellidos"
++                                [fechaNacimientoError]="editErrors().fechaNacimiento"
++                                (submitRequested)="savePerson()"
++                                (cancelRequested)="closeEditor()" />
++                            } @else if (editError()) {
++                              <p role="alert" class="text-red-700">{{ editError() }}</p>
++                            }
++
++                            @if (detail.gestion.usuarios_visibles && permitted("usuarios.ver")) {
++                              @if (detail.gestion.usuario; as account) {
++                                <section class="space-y-3 rounded-xl border p-4">
++                                  <h4 class="font-bold text-[#611232]">
++                                    Cuenta institucional
++                                  </h4>
++                                  <p>{{ account.email }}</p>
++                                  <p>Estado de acceso: {{ account.access_status }}</p>
++
++                                  <div>
++                                    <strong>Roles:</strong>
++                                    @for (role of account.roles ?? []; track role.id) {
++                                      <span class="mr-2">{{ role.name }}</span>
++                                    } @empty {
++                                      <span> Sin roles asignados</span>
++                                    }
++                                  </div>
++
++                                  @if (detail.gestion.perfiles_visibles &&
++                                     permitted("perfiles.ver")) {
++                                    <div>
++                                      <strong>Perfiles:</strong>
++                                      @for (profile of account.perfiles; track profile.id) {
++                                        <span class="mr-2">{{ profile.name }}</span>
++                                      } @empty {
++                                        <span> Sin perfiles asignados</span>
++                                      }
++                                    </div>
++                                  }
++
++                                  <div class="flex flex-wrap gap-2">
++                                    <button type="button"
++                                      [disabled]="managementBusy()"
++                                      (click)="showAccess.set(!showAccess())"
++                                      class="rounded-lg border px-3 py-2 font-semibold text-[#611232]">
++                                      Bloqueo, suspensión y acceso
++                                    </button>
++
++                                    @if (permitted("usuarios.asignar_roles") ||
++                                         permitted("usuarios.retirar_roles")) {
++                                      <a routerLink="/usuarios"
++                                        class="rounded-lg border px-3 py-2 font-semibold text-[#611232]">
++                                        Cambiar roles en Usuarios
++                                      </a>
++                                    }
++
++                                    @if (permitted("perfiles.ver")) {
++                                      <a routerLink="/usuarios/perfiles-permisos"
++                                        class="rounded-lg border px-3 py-2 font-semibold text-[#611232]">
++                                        Administrar perfiles y permisos
++                                      </a>
++                                    }
++                                  </div>
++
++                                  @if (showAccess()) {
++                                    <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
++                                      Estas restricciones afectan el acceso institucional
++                                      completo de la cuenta, no solamente su función docente.
++                                    </p>
++                                    <app-user-access-panel
++                                      [user]="account"
++                                      [roles]="account.roles ?? []"
++                                      [blocked]="editBusy()"
++                                      (busy)="accessBusy.set($event)"
++                                      (changed)="accessChanged($event)" />
++                                  }
++                                </section>
++                              } @else {
++                                <p>Esta Persona no tiene una cuenta institucional.</p>
++                                @if (permitted("usuarios.crear")) {
++                                  <a routerLink="/usuarios/registro"
++                                     class="font-semibold text-[#611232] underline">
++                                    Registrar usuario institucional
++                                  </a>
++                                }
++                              }
++                            }
++
++                            <p class="text-xs text-gray-600">
++                              La modificación de asignaciones conserva los registros
++                              existentes. No se elimina físicamente al docente.
++                            </p>
++                          }
++                        </section>
++                      </td>
++                    </tr>
++                  }
++                }
++              </tbody>
++            </table>
++          </div>
++
++          @if (visibleRows().length === 0) {
++            <p role="status" class="py-4 text-sm text-gray-600">
++              No hay registros visibles con los filtros aplicados en esta página.
++            </p>
++          }
++        }
++
++        <div class="mt-5 flex justify-end gap-3">
++          <button
++            type="button"
++            [disabled]="loading() || managementBusy() || page() <= 1"
++            (click)="goToPage(page() - 1)"
++            class="rounded-lg border border-gray-300 px-4 py-2 disabled:opacity-50"
++          >
++            Anterior
++          </button>
++
++          <button
++            type="button"
++            [disabled]="loading() || managementBusy() || page() >= lastPage()"
++            (click)="goToPage(page() + 1)"
++            class="rounded-lg border border-gray-300 px-4 py-2 disabled:opacity-50"
++          >
++            Siguiente
++          </button>
++        </div>
++      </section>
++    </main>
++  `,
++})
++export class AcademicFormadoresConsultaPageComponent {
++  private readonly docentes = inject(DocentesService);
++  private readonly destroyRef = inject(DestroyRef);
++
++  private readonly context = inject(AuthContextService);
++  private readonly personService = inject(PersonService);
++
++  readonly selectedTrainer = signal<Trainer | null>(null);
++  readonly management = signal<TrainerManagement | null>(null);
++  readonly managementLoading = signal(false);
++  readonly managementError = signal("");
++  readonly managementNotice = signal("");
++  readonly showAccess = signal(false);
++  readonly accessBusy = signal(false);
++
++  readonly personForm = createPersonForm();
++  readonly editOriginal = signal<PersonFormValue | null>(null);
++  readonly editBusy = signal(false);
++  readonly editError = signal<string | null>(null);
++  readonly editErrors = signal<PersonFormValidationErrors>({
++    nombres: null,
++    apellidos: null,
++    fechaNacimiento: null,
++  });
++
++  readonly managementBusy = computed(() =>
++    this.managementLoading() || this.editBusy() || this.accessBusy()
++  );
++
++  permitted(permission: string): boolean {
++    return this.context.hasPermission(permission);
++  }
++
++  canRegister(): boolean {
++    return this.permitted("academico.formadores.registrar");
++  }
++
++  canEditPerson(): boolean {
++    return this.permitted("personas.ver") &&
++      this.permitted("personas.actualizar");
++  }
++
++  closeEditor(): void {
++    if (this.editBusy()) return;
++    this.editOriginal.set(null);
++    this.editError.set(null);
++    this.editErrors.set({
++      nombres: null,
++      apellidos: null,
++      fechaNacimiento: null,
++    });
++    this.personForm.reset();
++  }
++
++  closeManagement(): void {
++    if (this.managementBusy()) return;
++    this.closeEditor();
++    this.showAccess.set(false);
++    this.selectedTrainer.set(null);
++    this.management.set(null);
++    this.managementError.set("");
++  }
++
++  async openManagement(trainer: Trainer): Promise<void> {
++    if (this.managementBusy()) return;
++
++    this.closeManagement();
++    this.selectedTrainer.set(trainer);
++    this.managementLoading.set(true);
++
++    try {
++      const detail = await firstValueFrom(
++        this.docentes.detalle<TrainerManagement>("/" +
++          encodeURIComponent(trainer.id_registro), { params: { gestion: "1" } }),
++      );
++
++      const account = detail.gestion.usuario;
++
++      if (
++        detail.data.id_registro !== trainer.id_registro ||
++        detail.data.id_persona !== trainer.id_persona ||
++        (account !== null && account.id_persona !== trainer.id_persona)
++      ) {
++        this.managementError.set(
++          "La identidad consultada no corresponde al docente seleccionado.",
++        );
++        return;
++      }
++
++      this.management.set(detail);
++
++    } catch {
++      this.managementError.set(
++        "No fue posible consultar la gestión institucional del docente.",
++      );
++    } finally {
++      this.managementLoading.set(false);
++    }
++  }
++
++  async startEdit(): Promise<void> {
++    const trainer = this.selectedTrainer();
++
++    if (!trainer || !this.management() ||
++        !this.canEditPerson() || this.managementBusy()) return;
++
++    this.closeEditor();
++    this.showAccess.set(false);
++    this.editBusy.set(true);
++
++    try {
++      const person = await firstValueFrom(
++        this.personService.find(trainer.id_persona),
++      );
++
++      if (person.id_persona !== trainer.id_persona ||
++          this.selectedTrainer()?.id_registro !== trainer.id_registro ||
++          !this.canEditPerson()) {
++        throw new Error("IDENTIDAD_CAMBIADA");
++      }
++
++      this.personForm.setValue(personFormValueFromDetail(person));
++      this.editOriginal.set(normalizePersonForm(this.personForm));
++
++    } catch {
++      this.editError.set("No fue posible consultar la Persona seleccionada.");
++    } finally {
++      this.editBusy.set(false);
++    }
++  }
++
++  async savePerson(): Promise<void> {
++    const trainer = this.selectedTrainer();
++    const original = this.editOriginal();
++
++    if (!trainer || !original || !this.canEditPerson() ||
++        this.managementBusy()) return;
++
++    this.editError.set(null);
++
++    const values = normalizePersonForm(this.personForm);
++    const errors = validatePersonForm(values, "edit");
++
++    this.editErrors.set(errors);
++
++    if (personFormHasErrors(errors)) return;
++
++    const previous = personUpdateRequest(original);
++    const proposed = personUpdateRequest(values);
++
++    const changed = Object.entries(proposed).filter(
++      ([key, value]) =>
++        value !== previous[key as keyof PersonUpdateRequest],
++    );
++
++    if (changed.length === 0) {
++      this.editError.set("No hay cambios que guardar.");
++      return;
++    }
++
++    this.editBusy.set(true);
++    let saved = false;
++
++    try {
++      const latest = await firstValueFrom(
++        this.personService.find(trainer.id_persona),
++      );
++
++      if (latest.id_persona !== trainer.id_persona ||
++          this.selectedTrainer()?.id_registro !== trainer.id_registro ||
++          !this.canEditPerson()) {
++        throw new Error("IDENTIDAD_CAMBIADA");
++      }
++
++      const current = personFormValueFromDetail(latest);
++
++      const stale = changed.some(([key]) => {
++        const field = key as keyof PersonFormValue;
++        return current[field].trim() !== original[field].trim();
++      });
++
++      if (stale) {
++        this.editError.set(
++          "Los datos cambiaron. Cancela y vuelve a consultar.",
++        );
++        return;
++      }
++
++      const updated = await firstValueFrom(
++        this.personService.update(
++          trainer.id_persona,
++          Object.fromEntries(changed) as PersonUpdateRequest,
++        ),
++      );
++
++      if (updated.id_persona !== trainer.id_persona) {
++        throw new Error("RESPUESTA_NO_CONCILIADA");
++      }
++
++      saved = true;
++
++    } catch (error) {
++      const validation = personFormValidationErrorsFromResponse(error);
++
++      if (validation !== null) {
++        this.editErrors.set(validation);
++      } else {
++        this.editError.set(
++          "No se confirmó la actualización. Consulta el estado antes de repetir.",
++        );
++      }
++    } finally {
++      this.editBusy.set(false);
++    }
++
++    if (saved) {
++      this.managementNotice.set("Datos de Persona actualizados correctamente.");
++      this.closeManagement();
++      this.load();
++    }
++  }
++
++  accessChanged(response: UserAccessResponse): void {
++    const trainer = this.selectedTrainer();
++    const account = this.management()?.gestion.usuario;
++
++    if (!trainer || !account ||
++        response.id !== account.id ||
++        response.id_persona !== trainer.id_persona) {
++      this.managementError.set(
++        "La operación requiere conciliación institucional.",
++      );
++      return;
++    }
++
++    this.managementNotice.set("Estado institucional de acceso actualizado.");
++    void this.openManagement(trainer);
++  }
++
++  readonly searchText = signal("");
++  readonly appliedSearch = signal("");
++  readonly stateFilter = signal<StateFilter>("TODOS");
++  readonly rows = signal<Trainer[]>([]);
++  readonly page = signal(1);
++  readonly lastPage = signal(1);
++  readonly total = signal(0);
++  readonly loading = signal(false);
++  readonly error = signal("");
++
++  readonly activePage = computed(
++    () => this.rows().filter((r) => r.estatus_persona === "ACTIVO").length,
++  );
++
++  readonly inactivePage = computed(
++    () => this.rows().filter((r) => r.estatus_persona !== "ACTIVO").length,
++  );
++
++  readonly visibleRows = computed(() => {
++    const filter = this.stateFilter();
++
++    return this.rows().filter((row) => {
++      if (filter === "TODOS") return true;
++      if (filter === "ACTIVO") return row.estatus_persona === "ACTIVO";
++      return row.estatus_persona !== "ACTIVO";
++    });
++  });
++
++  constructor() {
++    this.initializeDocentesSearch();
++    this.load();
++  }
++
++  updateSearch(event: Event): void {
++    this.searchText.set((event.target as HTMLInputElement).value);
++  }
++
++  changeState(event: Event): void {
++    if (this.managementBusy()) return;
++    this.closeManagement();
++    this.stateFilter.set(
++      (event.target as HTMLSelectElement).value as StateFilter,
++    );
++  }
++
++  search(): void {
++    if (this.managementBusy() || this.loading()) return;
++    this.appliedSearch.set(this.searchText().trim());
++    this.page.set(1);
++    this.load();
++  }
++
++  clear(): void {
++    if (this.managementBusy() || this.loading()) return;
++    this.searchText.set("");
++    this.appliedSearch.set("");
++    this.stateFilter.set("TODOS");
++    this.page.set(1);
++    this.load();
++  }
++
++  goToPage(next: number): void {
++    if (next < 1 || next > this.lastPage() ||
++        this.loading() || this.managementBusy()) return;
++    this.page.set(next);
++    this.load();
++  }
++
++  fullName(person: Trainer): string {
++    return [
++      person.nombres,
++      person.apellido_paterno,
++      person.apellido_materno,
++    ].filter(Boolean).join(" ");
++  }
++
++  
++  private readonly docentesRequests =
++    new DocentesSubject<DocentesObservable<unknown>>();
++
++  private initializeDocentesSearch(): void {
++    this.docentesRequests.pipe(
++      docentesSwitchMap(operation => operation),
++      takeUntilDestroyed(this.destroyRef)
++    ).subscribe();
++  }
++
++private load(): void {
++    if (this.managementBusy()) return;
++    this.closeManagement();
++    this.loading.set(true);
++    this.error.set("");
++
++    
++
++    this.docentesRequests.next(this.docentes.listar<TrainerListing>(`?page=${this.page()}&per_page=20` +
++      `&q=${encodeURIComponent(this.appliedSearch())}`)
++      .pipe(takeUntilDestroyed(this.destroyRef)).pipe(docentesTap({
++        next: (response) => {
++          this.rows.set(response.data);
++          this.total.set(response.meta.total);
++          this.page.set(response.meta.current_page);
++          this.lastPage.set(Math.max(1, response.meta.last_page));
++          this.loading.set(false);
++        },
++        error: (response: HttpErrorResponse) => {
++          this.rows.set([]);
++          this.total.set(0);
++          this.error.set(
++            typeof response.error?.message === "string"
++              ? response.error.message
++              : "No fue posible consultar el directorio.",
++          );
++          this.loading.set(false);
++        },
++      }), docentesCatchError(() => DOCENTES_EMPTY)));
++  }
++}
+diff --git a/src/app/academico/docentes/presentation/pages/academic-trainers-page.component.ts b/src/app/academico/docentes/presentation/pages/academic-trainers-page.component.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..8fb7c18c4b8be482e713277e5cf3911b052bf8c5
+--- /dev/null
++++ b/src/app/academico/docentes/presentation/pages/academic-trainers-page.component.ts
+@@ -0,0 +1,478 @@
++import { DocentesService } from "../../data-access/docentes.service";
++import { HttpErrorResponse } from "@angular/common/http";
++import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from "@angular/core";
++import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
++import { EMPTY, expand, reduce } from "rxjs";
++import { AuthContextService } from "../../../../auth/auth-context.service";
++
++interface Person {
++  id_persona: string;
++  num_expediente: string | number;
++  nombres: string;
++  apellido_paterno: string | null;
++  apellido_materno: string | null;
++  estatus: string;
++}
++
++interface Trainer {
++  id_registro: string;
++  id_persona: string;
++  nombres: string;
++  apellido_paterno: string | null;
++  apellido_materno: string | null;
++  estatus_persona: string;
++}
++
++interface Listing<T> {
++  data: T[];
++  meta: {
++    total: number;
++    current_page: number;
++    last_page: number;
++  };
++}
++
++import { AcademicTrainersNavigationComponent } from "../../../presentation/components/academic-trainers-navigation.component";
++@Component({
++  selector: "app-academic-trainers-page",
++  standalone: true,
++  imports: [AcademicTrainersNavigationComponent],
++  changeDetection: ChangeDetectionStrategy.OnPush,
++  template: `
++    <main class="space-y-6">
++      <app-academic-trainers-navigation />
++      <header class="rounded-2xl bg-white p-6 shadow-sm">
++        <p class="text-xs font-semibold uppercase tracking-wider text-[#9b2247]">
++          Administración académica
++        </p>
++        <h1 class="mt-2 text-3xl font-bold text-[#611232]">
++          Personal formador
++        </h1>
++        <p class="mt-3 text-sm text-gray-600">
++          Registro institucional de docentes e instructores.
++          Una Persona puede desempeñar ambas funciones conforme
++          a sus asignaciones académicas.
++        </p>
++      </header>
++
++      <section class="rounded-2xl border bg-white p-5">
++        <h2 class="text-lg font-semibold text-[#611232]">
++          Formadores registrados
++        </h2>
++
++        @if (trainersLoading()) {
++          <p class="mt-3" role="status">Consultando formadores...</p>
++        } @else if (trainersError()) {
++          <p class="mt-3 text-red-700" role="alert">{{ trainersError() }}</p>
++        } @else if (trainers().length === 0) {
++          <p class="mt-3 text-amber-800">
++            Todavía no existen formadores registrados en esta consulta.
++          </p>
++        } @else {
++          <p class="mt-2 text-sm text-gray-500">
++            Total registrado: {{ trainerTotal() }}
++          </p>
++
++          <div class="mt-4 space-y-2">
++            @for (trainer of trainers(); track trainer.id_registro) {
++              <article class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
++                <div class="flex flex-wrap items-center justify-between gap-2">
++                  <p class="font-medium">{{ fullName(trainer) }}</p>
++                  <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
++                    Ya es formador
++                  </span>
++                </div>
++                <p class="mt-1 text-xs text-gray-600">
++                  Estado de Persona: {{ trainer.estatus_persona }}
++                </p>
++              </article>            }
++          </div>
++        }
++
++        <div class="mt-4 flex items-center gap-3">
++          <button type="button"
++            class="rounded-lg border px-3 py-2 text-sm"
++            [disabled]="trainersLoading() || trainerPage() <= 1"
++            (click)="loadTrainers(trainerPage() - 1)">
++            Anterior
++          </button>
++          <span class="text-sm">
++            Página {{ trainerPage() }} de {{ trainerLastPage() }}
++          </span>
++          <button type="button"
++            class="rounded-lg border px-3 py-2 text-sm"
++            [disabled]="trainersLoading() || trainerPage() >= trainerLastPage()"
++            (click)="loadTrainers(trainerPage() + 1)">
++            Siguiente
++          </button>
++        </div>
++      </section>
++
++      @if (canRegister() && canViewPersons()) {
++        <section class="rounded-2xl border bg-white p-5">
++          <h2 class="text-lg font-semibold text-[#611232]">
++            Registrar personal formador
++          </h2>
++          <p class="mt-2 text-sm text-gray-600">
++            Selecciona una Persona activa para registrarla como docente o instructor.
++            No se crean Usuarios ni se asignan roles.
++          </p>
++
++          <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
++            <span class="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">Verde: ya registrado</span>
++            <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">Gris: disponible</span>
++            <span class="rounded-full bg-sky-100 px-3 py-1 text-sky-800">Azul: seleccionado</span>
++            <span class="rounded-full bg-amber-100 px-3 py-1 text-amber-800">Ámbar: pendiente</span>
++            <span class="rounded-full bg-rose-100 px-3 py-1 text-rose-800">Rojo: no disponible</span>
++          </div>
++
++          @if (registryLoading()) {
++            <p class="mt-3 text-sm text-amber-800" role="status">
++              Verificando todos los registros de formadores...
++            </p>
++          }
++          @if (registryError()) {
++            <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="alert">
++              {{ registryError() }}
++            </p>
++          }
++          @if (personsLoading()) {
++            <p class="mt-4" role="status">Consultando Personas...</p>
++          } @else if (personsError()) {
++            <p class="mt-4 text-red-700" role="alert">
++              {{ personsError() }}
++            </p>
++          } @else {
++            <div class="mt-4 space-y-2">
++              @for (person of persons(); track person.id_persona) {
++                <div
++                  [class]="selectedPerson()?.id_persona === person.id_persona
++                    ? 'flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-sky-400 bg-sky-50 p-3'
++                    : 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3'">
++                  <div class="min-w-0 flex-1">
++                    <p class="text-sm font-semibold">{{ fullName(person) }}</p>
++                    <p class="mt-1 text-xs text-gray-600">
++                      Expediente: {{ person.num_expediente }} · Persona: {{ person.estatus }}
++                    </p>
++                    <div class="mt-2">
++                      @if (isRegistered(person.id_persona)) {
++                        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
++                          Ya es formador
++                        </span>
++                      } @else if (!registryReady()) {
++                        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
++                          Registro por verificar
++                        </span>
++                      } @else if (person.estatus !== 'ACTIVO') {
++                        <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">
++                          No disponible
++                        </span>
++                      } @else if (selectedPerson()?.id_persona === person.id_persona) {
++                        <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
++                          Seleccionado
++                        </span>
++                      } @else {
++                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
++                          Disponible para registro
++                        </span>
++                      }
++                    </div>
++                  </div>
++                  <button type="button"
++                    class="rounded-lg border border-[#611232] px-3 py-2 text-sm font-medium text-[#611232] disabled:cursor-not-allowed disabled:opacity-40"
++                    [attr.aria-pressed]="selectedPerson()?.id_persona === person.id_persona"
++                    [disabled]="!registryReady() || isRegistered(person.id_persona) || person.estatus !== 'ACTIVO' || saving()"
++                    (click)="selectPerson(person)">
++                    {{ isRegistered(person.id_persona) ? 'Registrado' :
++                       selectedPerson()?.id_persona === person.id_persona ? 'Seleccionado' :
++                       'Seleccionar' }}
++                  </button>
++                </div>
++              }
++            </div>
++          }
++          <div class="mt-4 flex items-center gap-3">
++            <button type="button"
++              class="rounded-lg border px-3 py-2 text-sm"
++              [disabled]="personsLoading() || personPage() <= 1"
++              (click)="loadPersons(personPage() - 1)">
++              Anterior
++            </button>
++            <span class="text-sm">
++              Página {{ personPage() }} de {{ personLastPage() }}
++            </span>
++            <button type="button"
++              class="rounded-lg border px-3 py-2 text-sm"
++              [disabled]="personsLoading() || personPage() >= personLastPage()"
++              (click)="loadPersons(personPage() + 1)">
++              Siguiente
++            </button>
++          </div>
++
++          @if (selectedPerson(); as selected) {
++            <div class="mt-5 rounded-xl border-2 border-sky-300 bg-sky-50 p-4">
++              <div class="flex flex-wrap items-center justify-between gap-2">
++                <p class="font-semibold text-sky-900">Confirmar registro de formador</p>
++                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
++                  Pendiente de confirmar
++                </span>
++              </div>
++              <p class="mt-3 text-base font-semibold">{{ fullName(selected) }}</p>
++              <p class="text-sm text-gray-700">Expediente: {{ selected.num_expediente }}</p>
++              <p class="mt-2 text-sm text-gray-700">
++                Esta operación registrará a esta Persona como formador.
++                No creará otra Persona, Usuario ni roles.
++              </p>
++
++              <label class="mt-4 flex items-start gap-2 text-sm">
++                <input type="checkbox"
++                  [checked]="confirmed()"
++                  [disabled]="saving()"
++                  (change)="confirmed.set(!confirmed())" />
++                Confirmo que la Persona seleccionada es docente o instructor real de la institución.
++              </label>
++
++              <button type="button"
++                class="mt-4 rounded-lg bg-[#611232] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
++                [disabled]="!confirmed() || !registryReady() || isRegistered(selected.id_persona) || saving()"
++                (click)="registerTrainer()">
++                {{ saving() ? "Registrando..." : "Confirmar registro como formador" }}
++              </button>
++            </div>
++          }
++          @if (operationError()) {
++            <p class="mt-4 text-red-700" role="alert">
++              {{ operationError() }}
++            </p>
++          }
++
++          @if (operationNotice()) {
++            <p class="mt-4 text-green-800" role="status">
++              {{ operationNotice() }}
++            </p>
++          }
++        </section>
++      } @else {
++        <section class="rounded-xl border bg-white p-4">
++          <p class="text-sm text-gray-600">
++            El registro requiere permisos efectivos de
++            administración de formadores y consulta de Personas.
++          </p>
++        </section>
++      }
++    </main>
++  `,
++})
++export class AcademicTrainersPageComponent {
++  private readonly docentes = inject(DocentesService);
++  private readonly context = inject(AuthContextService);
++  private readonly destroyRef = inject(DestroyRef);
++
++  readonly trainers = signal<Trainer[]>([]);
++  readonly persons = signal<Person[]>([]);
++  readonly trainersLoading = signal(false);
++  readonly personsLoading = signal(false);
++  readonly trainersError = signal<string | null>(null);
++  readonly personsError = signal<string | null>(null);
++  readonly operationError = signal<string | null>(null);
++  readonly operationNotice = signal<string | null>(null);
++  readonly selectedPerson = signal<Person | null>(null);
++  readonly confirmed = signal(false);
++  readonly saving = signal(false);
++  readonly registeredIds = signal<ReadonlySet<string>>(new Set<string>());
++  readonly registryReady = signal(false);
++  readonly registryLoading = signal(false);
++  readonly registryError = signal<string | null>(null);
++
++  readonly trainerPage = signal(1);
++  readonly trainerLastPage = signal(1);
++  readonly trainerTotal = signal(0);
++  readonly personPage = signal(1);
++  readonly personLastPage = signal(1);
++
++  constructor() {
++    this.context.ensureCurrent()
++      .pipe(takeUntilDestroyed(this.destroyRef))
++      .subscribe({
++        next: () => {
++          this.loadTrainers();
++          if (this.canRegister() && this.canViewPersons()) {
++            this.loadPersons();
++            this.refreshTrainerRegistry();
++          }
++        },
++        error: () => {
++          this.trainersError.set(
++            "No se pudo verificar la sesión institucional."
++          );
++        },
++      });
++  }
++
++  canRegister(): boolean {
++    return this.context.hasPermission("academico.formadores.registrar");
++  }
++
++  canViewPersons(): boolean {
++    return this.context.hasPermission("personas.ver");
++  }
++
++  fullName(person: Person | Trainer): string {
++    return [
++      person.nombres,
++      person.apellido_paterno,
++      person.apellido_materno,
++    ].filter(Boolean).join(" ");
++  }
++
++  loadTrainers(page = 1): void {
++    this.trainersLoading.set(true);
++    this.trainersError.set(null);
++    this.docentes.listar<Listing<Trainer>>(`?page=${page}&per_page=20`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
++      next: result => {
++        this.trainers.set(result.data);
++        this.trainerPage.set(result.meta.current_page);
++        this.trainerLastPage.set(Math.max(1, result.meta.last_page));
++        this.trainerTotal.set(result.meta.total);
++        this.trainersLoading.set(false);
++      },
++      error: () => {
++        this.trainersError.set(
++          "No se pudo consultar el registro de formadores."
++        );
++        this.trainersLoading.set(false);
++      },
++    });
++  }
++
++  isRegistered(personId: string): boolean {
++    return this.registeredIds().has(personId);
++  }
++
++  refreshTrainerRegistry(): void {
++    this.registryReady.set(false);
++    this.registryLoading.set(true);
++    this.registryError.set(null);
++
++    const fetchPage = (page: number) =>
++      this.docentes.listar<Listing<Trainer>>(`?page=${page}&per_page=20`);
++
++    fetchPage(1).pipe(
++      expand(result =>
++        result.meta.current_page < result.meta.last_page
++          ? fetchPage(result.meta.current_page + 1)
++          : EMPTY
++      ),
++      reduce((ids, result) => {
++        for (const trainer of result.data) {
++          ids.add(trainer.id_persona);
++        }
++        return ids;
++      }, new Set<string>()),
++      takeUntilDestroyed(this.destroyRef)
++    ).subscribe({
++      next: ids => {
++        this.registeredIds.set(ids);
++        this.registryReady.set(true);
++        this.registryLoading.set(false);
++      },
++      error: () => {
++        this.registryReady.set(false);
++        this.registryLoading.set(false);
++        this.registryError.set(
++          "No se pudo verificar el registro completo de formadores. " +
++          "Por seguridad, el alta permanece deshabilitada."
++        );
++      },
++    });
++  }
++
++  loadPersons(page = 1): void {
++    if (!this.canRegister() || !this.canViewPersons()) return;
++    this.personsLoading.set(true);
++    this.personsError.set(null);
++    this.selectedPerson.set(null);
++    this.confirmed.set(false);
++
++    this.docentes.consultarPersonas<Listing<Person>>(`?page=${page}`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
++      next: result => {
++        this.persons.set(result.data);
++        this.personPage.set(result.meta.current_page);
++        this.personLastPage.set(Math.max(1, result.meta.last_page));
++        this.personsLoading.set(false);
++      },
++      error: () => {
++        this.personsError.set(
++          "No se pudo consultar el catálogo autorizado de Personas."
++        );
++        this.personsLoading.set(false);
++      },
++    });
++  }
++
++  selectPerson(person: Person): void {
++    if (
++      person.estatus !== "ACTIVO" ||
++      this.saving() ||
++      !this.registryReady() ||
++      this.isRegistered(person.id_persona)
++    ) return;
++    this.selectedPerson.set(person);
++    this.confirmed.set(false);
++    this.operationError.set(null);
++    this.operationNotice.set(null);
++  }
++
++  registerTrainer(): void {
++    const person = this.selectedPerson();
++    if (
++      !person ||
++      person.estatus !== "ACTIVO" ||
++      !this.confirmed() ||
++      this.saving() ||
++      !this.registryReady() ||
++      this.isRegistered(person.id_persona) ||
++      !this.canRegister() ||
++      !this.canViewPersons()
++    ) return;
++
++    this.saving.set(true);
++    this.operationError.set(null);
++    this.operationNotice.set(null);
++
++    this.docentes.registrar({ id_persona: person.id_persona }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
++      next: () => {
++        this.saving.set(false);
++        this.registeredIds.update(
++          current => new Set([...current, person.id_persona])
++        );
++        this.selectedPerson.set(null);
++        this.confirmed.set(false);
++        this.operationNotice.set(
++          "Personal formador registrado correctamente."
++        );
++        this.loadTrainers(1);
++        this.refreshTrainerRegistry();
++      },
++      error: (error: unknown) => {
++        this.saving.set(false);
++
++        const status = error instanceof HttpErrorResponse
++          ? error.status : 0;
++
++        if (status === 422) {
++          this.refreshTrainerRegistry();
++          this.loadTrainers(1);
++        }
++
++        this.operationError.set(
++          status === 422
++            ? "La Persona ya podría estar registrada o no cumple los requisitos."
++            : status === 403
++              ? "El operador no tiene autorización para registrar formadores."
++              : "No se pudo confirmar el registro. Consulta el catálogo antes de repetirlo."
++        );
++      },
++    });
++  }
++}
+diff --git a/src/app/academico/materias/data-access/materias.service.ts b/src/app/academico/materias/data-access/materias.service.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..25d7495590044b90fd2f2750f5ef924c73a40138
+--- /dev/null
++++ b/src/app/academico/materias/data-access/materias.service.ts
+@@ -0,0 +1,86 @@
++import { HttpClient, HttpParams } from "@angular/common/http";
++import { inject, Injectable } from "@angular/core";
++import { AuthService } from "../../../auth/auth.service";
++
++export interface MateriaInstitucional {
++  id_materia_horario: string;
++  codigo_materia: string | null;
++  nombre_materia: string;
++  horas_semanales: number | string;
++  id_horario: string;
++  id_grupo: string;
++  id_cohorte: string;
++  codigo_grupo: string;
++  tipo_generacion: string;
++  numero_generacion: number;
++  anio_generacion: number;
++  nombre_programa: string;
++  version: number;
++  estado: string;
++  vigente_desde: string;
++  vigente_hasta: string;
++}
++
++export interface ConsultaMaterias {
++  q: string;
++  estado: string;
++  page: number;
++}
++
++export interface MateriasResponse {
++  data: MateriaInstitucional[];
++  meta: {
++    total: number;
++    current_page: number;
++    last_page: number;
++    per_page: number;
++  };
++}
++
++@Injectable({ providedIn: "root" })
++export class MateriasService {
++  private readonly http = inject(HttpClient);
++  private readonly auth = inject(AuthService);
++
++  listar(consulta: ConsultaMaterias) {
++    let params = new HttpParams()
++      .set("page", consulta.page)
++      .set("per_page", 25);
++
++    if (consulta.q.trim()) {
++      params = params.set("q", consulta.q.trim());
++    }
++
++    if (consulta.estado) {
++      params = params.set("estado", consulta.estado);
++    }
++
++    return this.http.get<MateriasResponse>(
++      "/api/academico/materias",
++      { params },
++    );
++  }
++
++  reautenticar(password: string) {
++    return this.auth.reauthenticate(password);
++  }
++
++  corregirCodigo(
++    materia: MateriaInstitucional,
++    codigo: string,
++  ) {
++    const horario = encodeURIComponent(materia.id_horario);
++    const subject = encodeURIComponent(materia.id_materia_horario);
++
++    return this.http.patch<{
++      data: {
++        id_horario: string;
++        id_materia_horario: string;
++        codigo_materia: string;
++      };
++    }>(
++      `/api/academico/horarios/${horario}/materias/${subject}/codigo`,
++      { codigo },
++    );
++  }
++}
+\ No newline at end of file
+diff --git a/src/app/academico/materias/materias.routes.ts b/src/app/academico/materias/materias.routes.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2dfcdca720f8958bf7f2ac6438e271d15e773875
+--- /dev/null
++++ b/src/app/academico/materias/materias.routes.ts
+@@ -0,0 +1,29 @@
++import { inject } from "@angular/core";
++import { Routes, Router, CanActivateFn } from "@angular/router";
++import { catchError, map, of } from "rxjs";
++import { AuthContextService } from "../../auth/auth-context.service";
++
++const materiasGuard: CanActivateFn = () => {
++  const context = inject(AuthContextService);
++  const router = inject(Router);
++
++  return context.refresh().pipe(
++    map(user =>
++      user.permissions.includes("academico.organizacion.ver") &&
++      user.permissions.includes("academico.horarios.ver")
++        ? true
++        : router.parseUrl("/estado-acceso?tipo=permisos")
++    ),
++    catchError(() => of(router.parseUrl("/inicio"))),
++  );
++};
++
++export const MATERIAS_ROUTES: Routes = [
++  {
++    path: "",
++    canActivate: [materiasGuard],
++    loadComponent: () =>
++      import("./presentation/pages/materias-page.component")
++        .then(m => m.MateriasPageComponent),
++  },
++];
+\ No newline at end of file
+diff --git a/src/app/academico/materias/presentation/pages/materias-page.component.ts b/src/app/academico/materias/presentation/pages/materias-page.component.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..06757279c91ebb0c0fefa3d6406649a82c488b40
+--- /dev/null
++++ b/src/app/academico/materias/presentation/pages/materias-page.component.ts
+@@ -0,0 +1,528 @@
++import {
++  ChangeDetectionStrategy,
++  Component,
++  inject,
++  signal,
++} from "@angular/core";
++import { RouterLink } from "@angular/router";
++import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
++import {
++  Subject,
++  EMPTY,
++  catchError,
++  firstValueFrom,
++  switchMap,
++  timer,
++} from "rxjs";
++
++import { AuthContextService } from "../../../../auth/auth-context.service";
++
++import {
++  ConsultaMaterias,
++  MateriaInstitucional,
++  MateriasService,
++} from "../../data-access/materias.service";
++
++@Component({
++  selector: "app-materias-page",
++  standalone: true,
++  imports: [RouterLink],
++  changeDetection: ChangeDetectionStrategy.OnPush,
++  template: `
++    <main class="mx-auto max-w-7xl space-y-5 p-4">
++
++      <header class="space-y-3">
++        <a
++          routerLink="/academico/organizacion"
++          class="text-sm font-semibold text-[#611232]"
++        >
++          Organización académica
++        </a>
++
++        <h1 class="text-2xl font-bold text-[#611232]">
++          Materias
++        </h1>
++
++        <div class="flex flex-wrap gap-2">
++          @if (canCreate()) {
++            <a
++              routerLink="/academico/organizacion/horarios"
++              class="rounded-lg bg-[#611232] px-4 py-3 text-white"
++              data-testid="siga-materias-nuevo"
++            >
++              Nuevo mediante horario
++            </a>
++          }
++
++          @if (canEdit()) {
++            <a
++              routerLink="/academico/importaciones/materias"
++              class="rounded-lg border px-4 py-3"
++              data-testid="siga-materias-excel"
++            >
++              Validar materias Excel
++            </a>
++          }
++        </div>
++      </header>
++
++      <section class="rounded-xl border bg-white p-4 shadow-sm">
++        <div class="grid gap-3 md:grid-cols-2">
++
++          <label class="space-y-1">
++            <span class="text-sm font-semibold">Buscar materia</span>
++            <input
++              #search
++              class="block w-full rounded-lg border p-3"
++              placeholder="Nombre, clave, grupo o programa"
++              maxlength="100"
++              data-testid="siga-materias-busqueda"
++              [value]="query()"
++              (input)="buscar(search.value)"
++            />
++          </label>
++
++          <label class="space-y-1">
++            <span class="text-sm font-semibold">Estado del horario</span>
++            <select
++              #status
++              class="block w-full rounded-lg border p-3"
++              data-testid="siga-materias-estado"
++              [value]="estado()"
++              (change)="filtrar(status.value)"
++            >
++              <option value="">Todos</option>
++              <option value="BORRADOR">Borrador</option>
++              <option value="VIGENTE">Vigente</option>
++            </select>
++          </label>
++
++        </div>
++
++        <div class="mt-4 flex items-center justify-between">
++          <p class="text-sm">
++            {{ total() }} registros institucionales
++          </p>
++
++          <button
++            type="button"
++            (click)="recargar()"
++            class="rounded-lg border px-3 py-2"
++            data-testid="siga-materias-actualizar"
++          >
++            Actualizar
++          </button>
++        </div>
++      </section>
++
++      @if (error()) {
++        <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">
++          {{ error() }}
++        </p>
++      }
++
++      @if (message()) {
++        <p role="status" class="rounded-lg bg-green-50 p-3 text-green-800">
++          {{ message() }}
++        </p>
++      }
++
++      @if (loading()) {
++        <p role="status">Consultando materias institucionales...</p>
++      }
++
++      <section class="overflow-x-auto rounded-xl border bg-white">
++        <table class="w-full text-left text-sm"
++               data-testid="siga-materias-directorio">
++          <thead class="bg-gray-50">
++            <tr>
++              <th class="p-3">Clave</th>
++              <th class="p-3">Materia</th>
++              <th class="p-3">Programa y generación</th>
++              <th class="p-3">Grupo</th>
++              <th class="p-3">Horas semanales</th>
++              <th class="p-3">Horario</th>
++              <th class="p-3">Acciones</th>
++            </tr>
++          </thead>
++
++          <tbody>
++            @for (materia of rows(); track materia.id_materia_horario) {
++              <tr class="border-t">
++
++                <td class="p-3">
++                  {{ materia.codigo_materia || "Sin clave oficial" }}
++                </td>
++
++                <td class="p-3 font-semibold">
++                  {{ materia.nombre_materia }}
++                </td>
++
++                <td class="p-3">
++                  {{ materia.nombre_programa }} /
++                  {{ materia.tipo_generacion }}{{ materia.numero_generacion }}
++                  - {{ materia.anio_generacion }}
++                </td>
++
++                <td class="p-3">{{ materia.codigo_grupo }}</td>
++                <td class="p-3">{{ materia.horas_semanales }}</td>
++
++                <td class="p-3">
++                  <div>Versión {{ materia.version }}</div>
++                  <div>{{ materia.estado }}</div>
++                  <div class="text-xs">
++                    {{ materia.vigente_desde }} —
++                    {{ materia.vigente_hasta }}
++                  </div>
++                </td>
++
++                <td class="space-y-2 p-3">
++                  @if (canEdit() && materia.estado === "BORRADOR") {
++                    <button
++                      type="button"
++                      [disabled]="saving()"
++                      (click)="editar(materia)"
++                      class="block rounded border px-3 py-2"
++                      data-testid="siga-materias-editar"
++                    >
++                      Editar clave
++                    </button>
++                  }
++
++                  <a
++                    routerLink="/academico/organizacion/horarios"
++                    [queryParams]="{
++                      pcu: 'editar',
++                      id_grupo: materia.id_grupo,
++                      id_cohorte: materia.id_cohorte
++                    }"
++                    class="block font-medium text-[#611232]"
++                  >
++                    Horarios del grupo
++                  </a>
++
++                  @if (canEvaluate()) {
++                    <a
++                      routerLink="/academico/evaluacion-docente/preparacion"
++                      [queryParams]="{
++                        id_horario: materia.id_horario
++                      }"
++                      class="block font-medium text-[#611232]"
++                    >
++                      Evaluaciones del horario
++                    </a>
++                  }
++                </td>
++              </tr>
++            } @empty {
++              @if (!loading() && !error()) {
++                <tr>
++                  <td colspan="7" class="p-5 text-center">
++                    No se encontraron materias.
++                  </td>
++                </tr>
++              }
++            }
++          </tbody>
++        </table>
++      </section>
++
++      <div class="flex items-center justify-between">
++        <button
++          type="button"
++          (click)="cambiarPagina(page() - 1)"
++          [disabled]="page() <= 1 || loading()"
++          class="rounded-lg border px-4 py-2 disabled:opacity-40"
++        >
++          Anterior
++        </button>
++
++        <span>Página {{ page() }} de {{ lastPage() }}</span>
++
++        <button
++          type="button"
++          (click)="cambiarPagina(page() + 1)"
++          [disabled]="page() >= lastPage() || loading()"
++          class="rounded-lg border px-4 py-2 disabled:opacity-40"
++        >
++          Siguiente
++        </button>
++      </div>
++
++      @if (selected(); as materia) {
++        <section
++          class="space-y-4 rounded-xl border bg-white p-5"
++          data-testid="siga-materias-editor"
++        >
++          <h2 class="font-bold text-[#611232]">
++            Editar clave institucional
++          </h2>
++
++          <p>
++            {{ materia.nombre_materia }} —
++            Grupo {{ materia.codigo_grupo }},
++            versión {{ materia.version }}.
++          </p>
++
++          <label class="block">
++            Clave oficial
++            <input
++              #code
++              class="block w-full rounded-lg border p-3"
++              maxlength="40"
++              [value]="materia.codigo_materia || ''"
++              [disabled]="saving()"
++              autocomplete="off"
++            />
++          </label>
++
++          <label class="block">
++            Contraseña institucional para reautenticación
++            <input
++              #password
++              type="password"
++              autocomplete="current-password"
++              class="block w-full rounded-lg border p-3"
++              [disabled]="saving()"
++            />
++          </label>
++
++          <div class="flex flex-wrap gap-2">
++            <button
++              type="button"
++              (click)="guardar(materia, code.value, password)"
++              [disabled]="saving()"
++              class="rounded-lg bg-[#611232] px-4 py-3 text-white"
++              data-testid="siga-materias-confirmar"
++            >
++              {{ saving() ? "Guardando..." : "Confirmar corrección" }}
++            </button>
++
++            <button
++              type="button"
++              [disabled]="saving()"
++              (click)="cancelar()"
++              class="rounded-lg border px-4 py-3"
++            >
++              Cancelar
++            </button>
++          </div>
++
++          <p class="text-xs text-gray-600">
++            Solo se permite corregir claves de horarios en borrador.
++            Las versiones vigentes y su historial se conservan.
++          </p>
++        </section>
++      }
++
++    </main>
++  `,
++})
++export class MateriasPageComponent {
++  private readonly service = inject(MateriasService);
++  private readonly context = inject(AuthContextService);
++
++  private readonly solicitudes = new Subject<ConsultaMaterias>();
++
++  readonly rows = signal<MateriaInstitucional[]>([]);
++  readonly total = signal(0);
++  readonly page = signal(1);
++  readonly lastPage = signal(1);
++  readonly query = signal("");
++  readonly estado = signal("");
++  readonly loading = signal(false);
++
++  readonly selected = signal<MateriaInstitucional | null>(null);
++  readonly saving = signal(false);
++  readonly message = signal("");
++  readonly error = signal("");
++
++  constructor() {
++    this.solicitudes.pipe(
++      switchMap((consulta) => {
++        this.loading.set(true);
++        this.error.set("");
++        this.rows.set([]);
++
++        return timer(200).pipe(
++          switchMap(() => this.service.listar(consulta)),
++          catchError((error: unknown) => {
++            this.loading.set(false);
++            this.total.set(0);
++            this.lastPage.set(1);
++            this.error.set(
++              this.httpMessage(error, "No se pudieron consultar las materias.")
++            );
++            return EMPTY;
++          }),
++        );
++      }),
++      takeUntilDestroyed(),
++    ).subscribe((response) => {
++      this.rows.set(response.data);
++      this.total.set(response.meta.total);
++      this.page.set(response.meta.current_page);
++      this.lastPage.set(response.meta.last_page);
++      this.loading.set(false);
++    });
++
++    this.recargar();
++  }
++
++  canCreate(): boolean {
++    return this.context.hasPermission("academico.horarios.registrar");
++  }
++
++  canEdit(): boolean {
++    return this.context.hasPermission("academico.organizacion.registrar");
++  }
++
++  canEvaluate(): boolean {
++    return this.context.hasPermission("academico.organizacion.ver") &&
++      this.context.hasPermission("academico.formadores.ver");
++  }
++
++  buscar(value: string): void {
++    this.query.set(value);
++    this.page.set(1);
++    this.recargar();
++  }
++
++  filtrar(value: string): void {
++    this.estado.set(value);
++    this.page.set(1);
++    this.recargar();
++  }
++
++  cambiarPagina(page: number): void {
++    if (page < 1 || page > this.lastPage()) return;
++
++    this.page.set(page);
++    this.recargar();
++  }
++
++  recargar(): void {
++    this.solicitudes.next({
++      q: this.query(),
++      estado: this.estado(),
++      page: this.page(),
++    });
++  }
++
++  editar(materia: MateriaInstitucional): void {
++    if (!this.canEdit() || materia.estado !== "BORRADOR") return;
++
++    this.error.set("");
++    this.message.set("");
++    this.selected.set(materia);
++  }
++
++  cancelar(): void {
++    if (this.saving()) return;
++
++    this.selected.set(null);
++    this.error.set("");
++  }
++
++  async guardar(
++    materia: MateriaInstitucional,
++    rawCode: string,
++    input: HTMLInputElement,
++  ): Promise<void> {
++    if (this.saving()) return;
++
++    this.error.set("");
++    this.message.set("");
++
++    const codigo = rawCode.trim();
++    const password = input.value;
++    input.value = "";
++
++    if (
++      !this.canEdit() ||
++      materia.estado !== "BORRADOR" ||
++      this.selected()?.id_materia_horario !== materia.id_materia_horario ||
++      this.selected()?.id_horario !== materia.id_horario
++    ) {
++      this.error.set("La materia no puede editarse en este contexto.");
++      return;
++    }
++
++    if (!/^[A-Z0-9._-]{1,40}$/.test(codigo)) {
++      this.error.set("Introduce una clave oficial válida.");
++      return;
++    }
++
++    if (codigo === materia.codigo_materia) {
++      this.error.set("No hay cambios que guardar.");
++      return;
++    }
++
++    if (!password) {
++      this.error.set("La reautenticación es obligatoria.");
++      return;
++    }
++
++    if (!window.confirm(
++      "¿Confirmar la corrección de la clave de esta materia en borrador?"
++    )) {
++      return;
++    }
++
++    this.saving.set(true);
++
++    try {
++      await firstValueFrom(
++        this.service.reautenticar(password)
++      );
++
++      const response = await firstValueFrom(
++        this.service.corregirCodigo(materia, codigo)
++      );
++
++      if (
++        response.data.id_horario !== materia.id_horario ||
++        response.data.id_materia_horario !== materia.id_materia_horario ||
++        response.data.codigo_materia !== codigo
++      ) {
++        this.error.set(
++          "Respuesta no conciliada. Actualiza el listado antes de volver a operar."
++        );
++        this.selected.set(null);
++        return;
++      }
++
++      this.selected.set(null);
++      this.message.set("Clave institucional actualizada.");
++      this.recargar();
++
++    } catch (error: unknown) {
++      this.error.set(
++        this.httpMessage(
++          error,
++          "No fue posible confirmar la corrección. No se repetirá automáticamente."
++        )
++      );
++    } finally {
++      this.saving.set(false);
++    }
++  }
++
++  private httpMessage(error: unknown, fallback: string): string {
++    const status = (error as { status?: number } | null)?.status;
++
++    if (status === 401 || status === 403) {
++      return "La sesión no cuenta con autorización para esta operación.";
++    }
++
++    if (status === 404) {
++      return "El registro institucional no fue localizado.";
++    }
++
++    if (status === 422) {
++      return "La operación fue rechazada por las reglas institucionales.";
++    }
++
++    return fallback;
++  }
++}
+\ No newline at end of file
+diff --git a/src/app/academico/presentation/components/academic-organization-navigation.component.ts b/src/app/academico/presentation/components/academic-organization-navigation.component.ts
+index 88b77a1f93e47d31469187f5b3a2ea1cf8c20d10..01adb6400c1dc5b322982dda25b1c35b8a712260 100644
+--- a/src/app/academico/presentation/components/academic-organization-navigation.component.ts
++++ b/src/app/academico/presentation/components/academic-organization-navigation.component.ts
+@@ -1,5 +1,6 @@
+-import { ChangeDetectionStrategy, Component } from "@angular/core";
++import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+ import { RouterLink, RouterLinkActive } from "@angular/router";
++import { AuthContextService } from "../../../auth/auth-context.service";
+ 
+ @Component({
+   selector: "app-academic-organization-navigation",
+@@ -11,7 +12,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
+       aria-label="Submenú de Organización Académica"
+       class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5"
+     >
+-      <div class="grid gap-2 sm:grid-cols-3">
++      <div class="grid gap-2 sm:grid-cols-4">
+         <a
+           routerLink="/academico/organizacion"
+           routerLinkActive="!bg-[#611232] !text-white shadow-sm ring-2 ring-[#a57f2c]"
+@@ -39,8 +40,26 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
+         >
+           Horarios de Clases
+         </a>
++              @if (canViewMaterias()) {
++          <a
++            routerLink="/academico/materias"
++            routerLinkActive="!bg-[#611232] !text-white shadow-sm ring-2 ring-[#a57f2c]"
++            [routerLinkActiveOptions]="{ exact: true }"
++            class="siga-focus rounded-xl border border-[#a57f2c]/25 px-4 py-3 text-center text-sm font-semibold text-[#611232]"
++            data-testid="academic-materias-submenu"
++          >
++            Materias
++          </a>
++        }
+       </div>
+     </nav>
+   `,
+ })
+-export class AcademicOrganizationNavigationComponent {}
+\ No newline at end of file
++export class AcademicOrganizationNavigationComponent {
++  private readonly context = inject(AuthContextService);
++
++  canViewMaterias(): boolean {
++    return this.context.hasPermission("academico.organizacion.ver") &&
++      this.context.hasPermission("academico.horarios.ver");
++  }
++}
+\ No newline at end of file
+diff --git a/src/app/academico/presentation/pages/academic-formadores-consulta-page.component.ts b/src/app/academico/presentation/pages/academic-formadores-consulta-page.component.ts
+index dd957c3a1485fbba09b42e1c26e56da605a4ee7e..9fed080fe14d63fbcba6e9a15727a8d67253c0e1 100644
+--- a/src/app/academico/presentation/pages/academic-formadores-consulta-page.component.ts
++++ b/src/app/academico/presentation/pages/academic-formadores-consulta-page.component.ts
+@@ -1,329 +1 @@
+-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
+-import {
+-  ChangeDetectionStrategy,
+-  Component,
+-  DestroyRef,
+-  computed,
+-  inject,
+-  signal,
+-} from "@angular/core";
+-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+-import { RouterLink } from "@angular/router";
+-
+-interface Trainer {
+-  id_registro: string;
+-  id_persona: string;
+-  num_expediente: string | null;
+-  nombres: string;
+-  apellido_paterno: string | null;
+-  apellido_materno: string | null;
+-  estatus_persona: string;
+-}
+-
+-interface TrainerListing {
+-  data: Trainer[];
+-  meta: {
+-    total: number;
+-    current_page: number;
+-    per_page: number;
+-    last_page: number;
+-  };
+-}
+-
+-type StateFilter = "TODOS" | "ACTIVO" | "NO_ACTIVO";
+-
+-import { AcademicTrainersNavigationComponent } from "../components/academic-trainers-navigation.component";
+-@Component({
+-  selector: "app-academic-formadores-consulta-page",
+-  standalone: true,
+-  imports: [RouterLink, AcademicTrainersNavigationComponent],
+-  changeDetection: ChangeDetectionStrategy.OnPush,
+-  template: `
+-    <main class="mx-auto max-w-7xl space-y-6 px-4 py-6">
+-      <app-academic-trainers-navigation />
+-      <header class="space-y-3">
+-        <a
+-          routerLink="/academico/formadores"
+-          class="text-sm font-semibold text-[#611232] underline"
+-        >
+-          Personal formador
+-        </a>
+-
+-        <h1 class="text-2xl font-bold text-[#611232]">
+-          Consulta e indicadores de formadores
+-        </h1>
+-
+-        <p class="text-sm text-gray-700">
+-          Consulta institucional por nombre o expediente. Los indicadores
+-          de estado corresponden únicamente a la página consultada.
+-        </p>
+-      </header>
+-
+-      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+-        <div class="grid gap-4 md:grid-cols-3">
+-          <div class="md:col-span-2">
+-            <label for="formadores-buscar" class="block text-sm font-semibold">
+-              Buscar por nombre o expediente
+-            </label>
+-
+-            <input
+-              id="formadores-buscar"
+-              data-testid="formadores-buscar"
+-              type="search"
+-              [value]="searchText()"
+-              (input)="updateSearch($event)"
+-              (keydown.enter)="search()"
+-              placeholder="Nombre o número de expediente"
+-              class="mt-2 w-full rounded-xl border border-gray-300 p-3 text-sm"
+-            />
+-          </div>
+-
+-          <div>
+-            <label for="formadores-estado" class="block text-sm font-semibold">
+-              Filtrar estado en la página
+-            </label>
+-
+-            <select
+-              id="formadores-estado"
+-              data-testid="formadores-estado"
+-              [value]="stateFilter()"
+-              (change)="changeState($event)"
+-              class="mt-2 w-full rounded-xl border border-gray-300 p-3 text-sm"
+-            >
+-              <option value="TODOS">Todos</option>
+-              <option value="ACTIVO">Activos</option>
+-              <option value="NO_ACTIVO">No activos</option>
+-            </select>
+-          </div>
+-        </div>
+-
+-        <div class="mt-4 flex flex-wrap gap-3">
+-          <button
+-            type="button"
+-            (click)="search()"
+-            [disabled]="loading()"
+-            class="rounded-xl bg-[#611232] px-5 py-3 font-semibold text-white disabled:opacity-50"
+-          >
+-            Buscar
+-          </button>
+-
+-          <button
+-            type="button"
+-            (click)="clear()"
+-            [disabled]="loading()"
+-            class="rounded-xl border border-gray-300 px-5 py-3 font-semibold text-[#611232] disabled:opacity-50"
+-          >
+-            Limpiar filtros
+-          </button>
+-
+-          <a
+-            routerLink="/academico/formadores"
+-            class="rounded-xl border border-gray-300 px-5 py-3 font-semibold text-[#611232]"
+-          >
+-            Registro individual
+-          </a>
+-        </div>
+-      </section>
+-
+-      <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores de formadores">
+-        <div class="rounded-2xl border border-gray-200 bg-white p-5">
+-          <p class="text-sm text-gray-600">Total de la búsqueda</p>
+-          <p class="mt-2 text-3xl font-bold text-[#611232]" data-testid="formadores-total">
+-            {{ total() }}
+-          </p>
+-        </div>
+-
+-        <div class="rounded-2xl border border-gray-200 bg-white p-5">
+-          <p class="text-sm text-gray-600">Activos en página</p>
+-          <p class="mt-2 text-3xl font-bold">{{ activePage() }}</p>
+-        </div>
+-
+-        <div class="rounded-2xl border border-gray-200 bg-white p-5">
+-          <p class="text-sm text-gray-600">No activos en página</p>
+-          <p class="mt-2 text-3xl font-bold">{{ inactivePage() }}</p>
+-        </div>
+-
+-        <div class="rounded-2xl border border-gray-200 bg-white p-5">
+-          <p class="text-sm text-gray-600">Visibles con filtro</p>
+-          <p class="mt-2 text-3xl font-bold">{{ visibleRows().length }}</p>
+-        </div>
+-      </section>
+-
+-      <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+-          <h2 class="text-lg font-bold text-[#611232]">Directorio de formadores</h2>
+-
+-          <p class="text-sm text-gray-600">
+-            Página {{ page() }} de {{ lastPage() }}
+-          </p>
+-        </div>
+-
+-        @if (loading()) {
+-          <p role="status" class="py-5 text-sm">Consultando formadores...</p>
+-        }
+-
+-        @if (error()) {
+-          <p role="alert" class="rounded-lg border border-red-300 p-3 text-sm text-red-800">
+-            {{ error() }}
+-          </p>
+-        }
+-
+-        @if (!loading() && !error()) {
+-          <div class="overflow-x-auto">
+-            <table class="w-full min-w-[650px] border-collapse text-left text-sm">
+-              <thead class="border-b border-gray-300 bg-gray-50">
+-                <tr>
+-                  <th class="p-3">Expediente</th>
+-                  <th class="p-3">Personal formador</th>
+-                  <th class="p-3">Estado de Persona</th>
+-                </tr>
+-              </thead>
+-
+-              <tbody>
+-                @for (person of visibleRows(); track person.id_registro) {
+-                  <tr class="border-b border-gray-200">
+-                    <td class="p-3">{{ person.num_expediente || "No registrado" }}</td>
+-                    <td class="p-3 font-medium">{{ fullName(person) }}</td>
+-                    <td class="p-3">{{ person.estatus_persona }}</td>
+-                  </tr>
+-                }
+-              </tbody>
+-            </table>
+-          </div>
+-
+-          @if (visibleRows().length === 0) {
+-            <p role="status" class="py-4 text-sm text-gray-600">
+-              No hay registros visibles con los filtros aplicados en esta página.
+-            </p>
+-          }
+-        }
+-
+-        <div class="mt-5 flex justify-end gap-3">
+-          <button
+-            type="button"
+-            [disabled]="loading() || page() <= 1"
+-            (click)="goToPage(page() - 1)"
+-            class="rounded-lg border border-gray-300 px-4 py-2 disabled:opacity-50"
+-          >
+-            Anterior
+-          </button>
+-
+-          <button
+-            type="button"
+-            [disabled]="loading() || page() >= lastPage()"
+-            (click)="goToPage(page() + 1)"
+-            class="rounded-lg border border-gray-300 px-4 py-2 disabled:opacity-50"
+-          >
+-            Siguiente
+-          </button>
+-        </div>
+-      </section>
+-    </main>
+-  `,
+-})
+-export class AcademicFormadoresConsultaPageComponent {
+-  private readonly http = inject(HttpClient);
+-  private readonly destroyRef = inject(DestroyRef);
+-
+-  readonly searchText = signal("");
+-  readonly appliedSearch = signal("");
+-  readonly stateFilter = signal<StateFilter>("TODOS");
+-  readonly rows = signal<Trainer[]>([]);
+-  readonly page = signal(1);
+-  readonly lastPage = signal(1);
+-  readonly total = signal(0);
+-  readonly loading = signal(false);
+-  readonly error = signal("");
+-
+-  readonly activePage = computed(
+-    () => this.rows().filter((r) => r.estatus_persona === "ACTIVO").length,
+-  );
+-
+-  readonly inactivePage = computed(
+-    () => this.rows().filter((r) => r.estatus_persona !== "ACTIVO").length,
+-  );
+-
+-  readonly visibleRows = computed(() => {
+-    const filter = this.stateFilter();
+-
+-    return this.rows().filter((row) => {
+-      if (filter === "TODOS") return true;
+-      if (filter === "ACTIVO") return row.estatus_persona === "ACTIVO";
+-      return row.estatus_persona !== "ACTIVO";
+-    });
+-  });
+-
+-  constructor() {
+-    this.load();
+-  }
+-
+-  updateSearch(event: Event): void {
+-    this.searchText.set((event.target as HTMLInputElement).value);
+-  }
+-
+-  changeState(event: Event): void {
+-    this.stateFilter.set(
+-      (event.target as HTMLSelectElement).value as StateFilter,
+-    );
+-  }
+-
+-  search(): void {
+-    this.appliedSearch.set(this.searchText().trim());
+-    this.page.set(1);
+-    this.load();
+-  }
+-
+-  clear(): void {
+-    this.searchText.set("");
+-    this.appliedSearch.set("");
+-    this.stateFilter.set("TODOS");
+-    this.page.set(1);
+-    this.load();
+-  }
+-
+-  goToPage(next: number): void {
+-    if (next < 1 || next > this.lastPage() || this.loading()) return;
+-    this.page.set(next);
+-    this.load();
+-  }
+-
+-  fullName(person: Trainer): string {
+-    return [
+-      person.nombres,
+-      person.apellido_paterno,
+-      person.apellido_materno,
+-    ].filter(Boolean).join(" ");
+-  }
+-
+-  private load(): void {
+-    this.loading.set(true);
+-    this.error.set("");
+-
+-    const url =
+-      `/api/academico/formadores?page=${this.page()}&per_page=20` +
+-      `&q=${encodeURIComponent(this.appliedSearch())}`;
+-
+-    this.http
+-      .get<TrainerListing>(url)
+-      .pipe(takeUntilDestroyed(this.destroyRef))
+-      .subscribe({
+-        next: (response) => {
+-          this.rows.set(response.data);
+-          this.total.set(response.meta.total);
+-          this.page.set(response.meta.current_page);
+-          this.lastPage.set(Math.max(1, response.meta.last_page));
+-          this.loading.set(false);
+-        },
+-        error: (response: HttpErrorResponse) => {
+-          this.rows.set([]);
+-          this.total.set(0);
+-          this.error.set(
+-            typeof response.error?.message === "string"
+-              ? response.error.message
+-              : "No fue posible consultar el directorio.",
+-          );
+-          this.loading.set(false);
+-        },
+-      });
+-  }
+-}
+\ No newline at end of file
++export { AcademicFormadoresConsultaPageComponent } from "../../docentes/presentation/pages/academic-formadores-consulta-page.component";
+diff --git a/src/app/academico/presentation/pages/academic-trainers-page.component.ts b/src/app/academico/presentation/pages/academic-trainers-page.component.ts
+index e5c9b90fe765fcf3dccdb4d86ec46043b6a84721..b780f9540a3506ebe6e356ce93223a257d3ab9d1 100644
+--- a/src/app/academico/presentation/pages/academic-trainers-page.component.ts
++++ b/src/app/academico/presentation/pages/academic-trainers-page.component.ts
+@@ -1,486 +1 @@
+-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
+-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from "@angular/core";
+-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+-import { EMPTY, expand, reduce } from "rxjs";
+-import { AuthContextService } from "../../../auth/auth-context.service";
+-
+-interface Person {
+-  id_persona: string;
+-  num_expediente: string | number;
+-  nombres: string;
+-  apellido_paterno: string | null;
+-  apellido_materno: string | null;
+-  estatus: string;
+-}
+-
+-interface Trainer {
+-  id_registro: string;
+-  id_persona: string;
+-  nombres: string;
+-  apellido_paterno: string | null;
+-  apellido_materno: string | null;
+-  estatus_persona: string;
+-}
+-
+-interface Listing<T> {
+-  data: T[];
+-  meta: {
+-    total: number;
+-    current_page: number;
+-    last_page: number;
+-  };
+-}
+-
+-import { AcademicTrainersNavigationComponent } from "../components/academic-trainers-navigation.component";
+-@Component({
+-  selector: "app-academic-trainers-page",
+-  standalone: true,
+-  imports: [AcademicTrainersNavigationComponent],
+-  changeDetection: ChangeDetectionStrategy.OnPush,
+-  template: `
+-    <main class="space-y-6">
+-      <app-academic-trainers-navigation />
+-      <header class="rounded-2xl bg-white p-6 shadow-sm">
+-        <p class="text-xs font-semibold uppercase tracking-wider text-[#9b2247]">
+-          Administración académica
+-        </p>
+-        <h1 class="mt-2 text-3xl font-bold text-[#611232]">
+-          Personal formador
+-        </h1>
+-        <p class="mt-3 text-sm text-gray-600">
+-          Registro institucional de docentes e instructores.
+-          Una Persona puede desempeñar ambas funciones conforme
+-          a sus asignaciones académicas.
+-        </p>
+-      </header>
+-
+-      <section class="rounded-2xl border bg-white p-5">
+-        <h2 class="text-lg font-semibold text-[#611232]">
+-          Formadores registrados
+-        </h2>
+-
+-        @if (trainersLoading()) {
+-          <p class="mt-3" role="status">Consultando formadores...</p>
+-        } @else if (trainersError()) {
+-          <p class="mt-3 text-red-700" role="alert">{{ trainersError() }}</p>
+-        } @else if (trainers().length === 0) {
+-          <p class="mt-3 text-amber-800">
+-            Todavía no existen formadores registrados en esta consulta.
+-          </p>
+-        } @else {
+-          <p class="mt-2 text-sm text-gray-500">
+-            Total registrado: {{ trainerTotal() }}
+-          </p>
+-
+-          <div class="mt-4 space-y-2">
+-            @for (trainer of trainers(); track trainer.id_registro) {
+-              <article class="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+-                <div class="flex flex-wrap items-center justify-between gap-2">
+-                  <p class="font-medium">{{ fullName(trainer) }}</p>
+-                  <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+-                    Ya es formador
+-                  </span>
+-                </div>
+-                <p class="mt-1 text-xs text-gray-600">
+-                  Estado de Persona: {{ trainer.estatus_persona }}
+-                </p>
+-              </article>            }
+-          </div>
+-        }
+-
+-        <div class="mt-4 flex items-center gap-3">
+-          <button type="button"
+-            class="rounded-lg border px-3 py-2 text-sm"
+-            [disabled]="trainersLoading() || trainerPage() <= 1"
+-            (click)="loadTrainers(trainerPage() - 1)">
+-            Anterior
+-          </button>
+-          <span class="text-sm">
+-            Página {{ trainerPage() }} de {{ trainerLastPage() }}
+-          </span>
+-          <button type="button"
+-            class="rounded-lg border px-3 py-2 text-sm"
+-            [disabled]="trainersLoading() || trainerPage() >= trainerLastPage()"
+-            (click)="loadTrainers(trainerPage() + 1)">
+-            Siguiente
+-          </button>
+-        </div>
+-      </section>
+-
+-      @if (canRegister() && canViewPersons()) {
+-        <section class="rounded-2xl border bg-white p-5">
+-          <h2 class="text-lg font-semibold text-[#611232]">
+-            Registrar personal formador
+-          </h2>
+-          <p class="mt-2 text-sm text-gray-600">
+-            Selecciona una Persona activa para registrarla como docente o instructor.
+-            No se crean Usuarios ni se asignan roles.
+-          </p>
+-
+-          <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+-            <span class="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">Verde: ya registrado</span>
+-            <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">Gris: disponible</span>
+-            <span class="rounded-full bg-sky-100 px-3 py-1 text-sky-800">Azul: seleccionado</span>
+-            <span class="rounded-full bg-amber-100 px-3 py-1 text-amber-800">Ámbar: pendiente</span>
+-            <span class="rounded-full bg-rose-100 px-3 py-1 text-rose-800">Rojo: no disponible</span>
+-          </div>
+-
+-          @if (registryLoading()) {
+-            <p class="mt-3 text-sm text-amber-800" role="status">
+-              Verificando todos los registros de formadores...
+-            </p>
+-          }
+-          @if (registryError()) {
+-            <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+-              {{ registryError() }}
+-            </p>
+-          }
+-          @if (personsLoading()) {
+-            <p class="mt-4" role="status">Consultando Personas...</p>
+-          } @else if (personsError()) {
+-            <p class="mt-4 text-red-700" role="alert">
+-              {{ personsError() }}
+-            </p>
+-          } @else {
+-            <div class="mt-4 space-y-2">
+-              @for (person of persons(); track person.id_persona) {
+-                <div
+-                  [class]="selectedPerson()?.id_persona === person.id_persona
+-                    ? 'flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-sky-400 bg-sky-50 p-3'
+-                    : 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3'">
+-                  <div class="min-w-0 flex-1">
+-                    <p class="text-sm font-semibold">{{ fullName(person) }}</p>
+-                    <p class="mt-1 text-xs text-gray-600">
+-                      Expediente: {{ person.num_expediente }} · Persona: {{ person.estatus }}
+-                    </p>
+-                    <div class="mt-2">
+-                      @if (isRegistered(person.id_persona)) {
+-                        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+-                          Ya es formador
+-                        </span>
+-                      } @else if (!registryReady()) {
+-                        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+-                          Registro por verificar
+-                        </span>
+-                      } @else if (person.estatus !== 'ACTIVO') {
+-                        <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-800">
+-                          No disponible
+-                        </span>
+-                      } @else if (selectedPerson()?.id_persona === person.id_persona) {
+-                        <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+-                          Seleccionado
+-                        </span>
+-                      } @else {
+-                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+-                          Disponible para registro
+-                        </span>
+-                      }
+-                    </div>
+-                  </div>
+-                  <button type="button"
+-                    class="rounded-lg border border-[#611232] px-3 py-2 text-sm font-medium text-[#611232] disabled:cursor-not-allowed disabled:opacity-40"
+-                    [attr.aria-pressed]="selectedPerson()?.id_persona === person.id_persona"
+-                    [disabled]="!registryReady() || isRegistered(person.id_persona) || person.estatus !== 'ACTIVO' || saving()"
+-                    (click)="selectPerson(person)">
+-                    {{ isRegistered(person.id_persona) ? 'Registrado' :
+-                       selectedPerson()?.id_persona === person.id_persona ? 'Seleccionado' :
+-                       'Seleccionar' }}
+-                  </button>
+-                </div>
+-              }
+-            </div>
+-          }
+-          <div class="mt-4 flex items-center gap-3">
+-            <button type="button"
+-              class="rounded-lg border px-3 py-2 text-sm"
+-              [disabled]="personsLoading() || personPage() <= 1"
+-              (click)="loadPersons(personPage() - 1)">
+-              Anterior
+-            </button>
+-            <span class="text-sm">
+-              Página {{ personPage() }} de {{ personLastPage() }}
+-            </span>
+-            <button type="button"
+-              class="rounded-lg border px-3 py-2 text-sm"
+-              [disabled]="personsLoading() || personPage() >= personLastPage()"
+-              (click)="loadPersons(personPage() + 1)">
+-              Siguiente
+-            </button>
+-          </div>
+-
+-          @if (selectedPerson(); as selected) {
+-            <div class="mt-5 rounded-xl border-2 border-sky-300 bg-sky-50 p-4">
+-              <div class="flex flex-wrap items-center justify-between gap-2">
+-                <p class="font-semibold text-sky-900">Confirmar registro de formador</p>
+-                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+-                  Pendiente de confirmar
+-                </span>
+-              </div>
+-              <p class="mt-3 text-base font-semibold">{{ fullName(selected) }}</p>
+-              <p class="text-sm text-gray-700">Expediente: {{ selected.num_expediente }}</p>
+-              <p class="mt-2 text-sm text-gray-700">
+-                Esta operación registrará a esta Persona como formador.
+-                No creará otra Persona, Usuario ni roles.
+-              </p>
+-
+-              <label class="mt-4 flex items-start gap-2 text-sm">
+-                <input type="checkbox"
+-                  [checked]="confirmed()"
+-                  [disabled]="saving()"
+-                  (change)="confirmed.set(!confirmed())" />
+-                Confirmo que la Persona seleccionada es docente o instructor real de la institución.
+-              </label>
+-
+-              <button type="button"
+-                class="mt-4 rounded-lg bg-[#611232] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+-                [disabled]="!confirmed() || !registryReady() || isRegistered(selected.id_persona) || saving()"
+-                (click)="registerTrainer()">
+-                {{ saving() ? "Registrando..." : "Confirmar registro como formador" }}
+-              </button>
+-            </div>
+-          }
+-          @if (operationError()) {
+-            <p class="mt-4 text-red-700" role="alert">
+-              {{ operationError() }}
+-            </p>
+-          }
+-
+-          @if (operationNotice()) {
+-            <p class="mt-4 text-green-800" role="status">
+-              {{ operationNotice() }}
+-            </p>
+-          }
+-        </section>
+-      } @else {
+-        <section class="rounded-xl border bg-white p-4">
+-          <p class="text-sm text-gray-600">
+-            El registro requiere permisos efectivos de
+-            administración de formadores y consulta de Personas.
+-          </p>
+-        </section>
+-      }
+-    </main>
+-  `,
+-})
+-export class AcademicTrainersPageComponent {
+-  private readonly http = inject(HttpClient);
+-  private readonly context = inject(AuthContextService);
+-  private readonly destroyRef = inject(DestroyRef);
+-
+-  readonly trainers = signal<Trainer[]>([]);
+-  readonly persons = signal<Person[]>([]);
+-  readonly trainersLoading = signal(false);
+-  readonly personsLoading = signal(false);
+-  readonly trainersError = signal<string | null>(null);
+-  readonly personsError = signal<string | null>(null);
+-  readonly operationError = signal<string | null>(null);
+-  readonly operationNotice = signal<string | null>(null);
+-  readonly selectedPerson = signal<Person | null>(null);
+-  readonly confirmed = signal(false);
+-  readonly saving = signal(false);
+-  readonly registeredIds = signal<ReadonlySet<string>>(new Set<string>());
+-  readonly registryReady = signal(false);
+-  readonly registryLoading = signal(false);
+-  readonly registryError = signal<string | null>(null);
+-
+-  readonly trainerPage = signal(1);
+-  readonly trainerLastPage = signal(1);
+-  readonly trainerTotal = signal(0);
+-  readonly personPage = signal(1);
+-  readonly personLastPage = signal(1);
+-
+-  constructor() {
+-    this.context.ensureCurrent()
+-      .pipe(takeUntilDestroyed(this.destroyRef))
+-      .subscribe({
+-        next: () => {
+-          this.loadTrainers();
+-          if (this.canRegister() && this.canViewPersons()) {
+-            this.loadPersons();
+-            this.refreshTrainerRegistry();
+-          }
+-        },
+-        error: () => {
+-          this.trainersError.set(
+-            "No se pudo verificar la sesión institucional."
+-          );
+-        },
+-      });
+-  }
+-
+-  canRegister(): boolean {
+-    return this.context.hasPermission("academico.formadores.registrar");
+-  }
+-
+-  canViewPersons(): boolean {
+-    return this.context.hasPermission("personas.ver");
+-  }
+-
+-  fullName(person: Person | Trainer): string {
+-    return [
+-      person.nombres,
+-      person.apellido_paterno,
+-      person.apellido_materno,
+-    ].filter(Boolean).join(" ");
+-  }
+-
+-  loadTrainers(page = 1): void {
+-    this.trainersLoading.set(true);
+-    this.trainersError.set(null);
+-    this.http.get<Listing<Trainer>>(
+-      `/api/academico/formadores?page=${page}&per_page=20`
+-    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+-      next: result => {
+-        this.trainers.set(result.data);
+-        this.trainerPage.set(result.meta.current_page);
+-        this.trainerLastPage.set(Math.max(1, result.meta.last_page));
+-        this.trainerTotal.set(result.meta.total);
+-        this.trainersLoading.set(false);
+-      },
+-      error: () => {
+-        this.trainersError.set(
+-          "No se pudo consultar el registro de formadores."
+-        );
+-        this.trainersLoading.set(false);
+-      },
+-    });
+-  }
+-
+-  isRegistered(personId: string): boolean {
+-    return this.registeredIds().has(personId);
+-  }
+-
+-  refreshTrainerRegistry(): void {
+-    this.registryReady.set(false);
+-    this.registryLoading.set(true);
+-    this.registryError.set(null);
+-
+-    const fetchPage = (page: number) =>
+-      this.http.get<Listing<Trainer>>(
+-        `/api/academico/formadores?page=${page}&per_page=20`
+-      );
+-
+-    fetchPage(1).pipe(
+-      expand(result =>
+-        result.meta.current_page < result.meta.last_page
+-          ? fetchPage(result.meta.current_page + 1)
+-          : EMPTY
+-      ),
+-      reduce((ids, result) => {
+-        for (const trainer of result.data) {
+-          ids.add(trainer.id_persona);
+-        }
+-        return ids;
+-      }, new Set<string>()),
+-      takeUntilDestroyed(this.destroyRef)
+-    ).subscribe({
+-      next: ids => {
+-        this.registeredIds.set(ids);
+-        this.registryReady.set(true);
+-        this.registryLoading.set(false);
+-      },
+-      error: () => {
+-        this.registryReady.set(false);
+-        this.registryLoading.set(false);
+-        this.registryError.set(
+-          "No se pudo verificar el registro completo de formadores. " +
+-          "Por seguridad, el alta permanece deshabilitada."
+-        );
+-      },
+-    });
+-  }
+-
+-  loadPersons(page = 1): void {
+-    if (!this.canRegister() || !this.canViewPersons()) return;
+-    this.personsLoading.set(true);
+-    this.personsError.set(null);
+-    this.selectedPerson.set(null);
+-    this.confirmed.set(false);
+-
+-    this.http.get<Listing<Person>>(
+-      `/api/personas?page=${page}`
+-    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+-      next: result => {
+-        this.persons.set(result.data);
+-        this.personPage.set(result.meta.current_page);
+-        this.personLastPage.set(Math.max(1, result.meta.last_page));
+-        this.personsLoading.set(false);
+-      },
+-      error: () => {
+-        this.personsError.set(
+-          "No se pudo consultar el catálogo autorizado de Personas."
+-        );
+-        this.personsLoading.set(false);
+-      },
+-    });
+-  }
+-
+-  selectPerson(person: Person): void {
+-    if (
+-      person.estatus !== "ACTIVO" ||
+-      this.saving() ||
+-      !this.registryReady() ||
+-      this.isRegistered(person.id_persona)
+-    ) return;
+-    this.selectedPerson.set(person);
+-    this.confirmed.set(false);
+-    this.operationError.set(null);
+-    this.operationNotice.set(null);
+-  }
+-
+-  registerTrainer(): void {
+-    const person = this.selectedPerson();
+-    if (
+-      !person ||
+-      person.estatus !== "ACTIVO" ||
+-      !this.confirmed() ||
+-      this.saving() ||
+-      !this.registryReady() ||
+-      this.isRegistered(person.id_persona) ||
+-      !this.canRegister() ||
+-      !this.canViewPersons()
+-    ) return;
+-
+-    this.saving.set(true);
+-    this.operationError.set(null);
+-    this.operationNotice.set(null);
+-
+-    this.http.post(
+-      "/api/academico/formadores",
+-      { id_persona: person.id_persona }
+-    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+-      next: () => {
+-        this.saving.set(false);
+-        this.registeredIds.update(
+-          current => new Set([...current, person.id_persona])
+-        );
+-        this.selectedPerson.set(null);
+-        this.confirmed.set(false);
+-        this.operationNotice.set(
+-          "Personal formador registrado correctamente."
+-        );
+-        this.loadTrainers(1);
+-        this.refreshTrainerRegistry();
+-      },
+-      error: (error: unknown) => {
+-        this.saving.set(false);
+-
+-        const status = error instanceof HttpErrorResponse
+-          ? error.status : 0;
+-
+-        if (status === 422) {
+-          this.refreshTrainerRegistry();
+-          this.loadTrainers(1);
+-        }
+-
+-        this.operationError.set(
+-          status === 422
+-            ? "La Persona ya podría estar registrada o no cumple los requisitos."
+-            : status === 403
+-              ? "El operador no tiene autorización para registrar formadores."
+-              : "No se pudo confirmar el registro. Consulta el catálogo antes de repetirlo."
+-        );
+-      },
+-    });
+-  }
+-}
+\ No newline at end of file
++export { AcademicTrainersPageComponent } from "../../docentes/presentation/pages/academic-trainers-page.component";
+diff --git a/src/app/app.routes.ts b/src/app/app.routes.ts
+index a75af5e37903586c57719b00362d8b07ee94fa13..31ab763985c53a60951de30995d36f5bc2033959 100644
+--- a/src/app/app.routes.ts
++++ b/src/app/app.routes.ts
+@@ -135,19 +135,11 @@ export const routes: Routes = [
+         path: "academico/evaluacion-docente",
+         redirectTo: "academico/mi-contexto",
+       },
+-      {
+-        path: "academico/formadores/consulta",
+-        loadComponent: () =>
+-          import("./academico/presentation/pages/academic-formadores-consulta-page.component").then(
+-            (module) => module.AcademicFormadoresConsultaPageComponent,
+-          ),
+-        canActivate: [academicTrainersViewGuard],
+-      },
+       {
+         path: "academico/formadores",
+-        loadComponent: () =>
+-          import("./academico/presentation/pages/academic-trainers-page.component").then(
+-            (module) => module.AcademicTrainersPageComponent,
++        loadChildren: () =>
++          import("./academico/docentes/docentes.routes").then(
++            (module) => module.DOCENTES_ROUTES,
+           ),
+         canActivate: [academicTrainersViewGuard],
+       },
+@@ -158,6 +150,13 @@ export const routes: Routes = [
+             (module) => module.CadetContextEvaluationPageComponent,
+           ),
+       },
++      {
++        path: "academico/materias",
++        canActivate: [academicOrganizationViewGuard],
++        loadChildren: () =>
++          import("./academico/materias/materias.routes")
++            .then(m => m.MATERIAS_ROUTES),
++      },
+       {
+         path: "academico/importaciones/materias",
+         loadComponent: () =>

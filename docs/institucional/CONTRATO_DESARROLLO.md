@@ -1,11 +1,15 @@
-# CID-SIGA v1.2
+# CID-SIGA v1.4
 ## Contrato Institucional de Desarrollo SIGA
 
 **Aprobación:** 2026-12-08
 **Actualización v1.2:** 2026-12-10
+**Actualización v1.3:** 2026-12-17
 **Aplicación:** SIGA-C1, SIGA-C2 y asistentes de IA.
 **Checkpoint inicial:** CID-SIGA-20261208-001
-**Checkpoint vigente:** CID-SIGA-20261210-001
+**Checkpoint histórico de v1.3:** CID-SIGA-ARQ-20261217-001
+**Actualización v1.4:** 2026-12-19
+**Checkpoint vigente:** CID-SIGA-COORDINACION-001
+**Vigencia v1.4:** al publicarse en main de ambos repositorios.
 
 ### Artículo 1. Fuente oficial
 Los repositorios oficiales son Gardurom/Backend y
@@ -232,3 +236,308 @@ Este artículo será obligatorio para SIGA-C1, SIGA-C2 y los asistentes de intel
 Su aplicación a las integraciones de colaboradores independientes respetará las disposiciones del artículo 14.
 
 Los módulos desarrollados anteriormente deberán ajustarse progresivamente a estos criterios, conservando el trabajo validado y completando las funcionalidades pendientes.
+
+### Artículo 16. Arquitectura modular y control automatizado
+
+**16.1. Arquitectura objetivo**
+
+SIGA adopta un monolito modular Laravel para Backend y una organización
+Angular por funcionalidades para Frontend, mediante Feature Modules,
+componentes standalone y carga diferida.
+
+La adecuación de funcionalidades existentes será incremental.
+No se autoriza una reconstrucción general de los sistemas.
+
+**16.2. Separación de responsabilidades**
+
+Cada módulo respetará las siguientes capas o responsabilidades:
+
+- Domain: entidades, reglas de negocio, objetos de valor y contratos
+  propios del dominio, independientes de frameworks y persistencia.
+- Application: casos de uso, Actions, coordinación y contratos públicos.
+- Infrastructure: persistencia, adaptadores, Eloquent, servicios
+  externos e implementación de contratos.
+- Presentation: controladores, solicitudes, respuestas y componentes
+  de interacción con los usuarios.
+
+Domain no dependerá de Application, Infrastructure ni Presentation.
+Application dependerá del dominio y de contratos explícitos.
+Infrastructure implementará los contratos correspondientes.
+Presentation utilizará los casos de uso públicos de Application.
+
+La composición de dependencias se realizará en puntos de configuración
+explícitos. No se autoriza el acceso directo a componentes internos
+de otros módulos ni la creación de dependencias circulares.
+
+Los componentes compartidos tendrán responsabilidades transversales
+documentadas y no serán un mecanismo para evadir el aislamiento.
+
+**16.3. Organización Angular**
+
+Cada funcionalidad tendrá límites explícitos y organización por
+responsabilidades equivalentes a Domain, Application,
+Infrastructure y Presentation, según corresponda.
+
+Los Feature Modules se expresarán mediante áreas funcionales,
+rutas propias y componentes standalone; no se exige introducir
+NgModules únicamente por razones de organización.
+
+Los componentes de presentación no accederán directamente a HTTP.
+El consumo de API será responsabilidad de servicios y adaptadores
+Angular de la funcionalidad correspondiente.
+
+Las funcionalidades tendrán carga diferida, salvo excepciones
+técnicas explícitas y autorizadas, y no importarán directamente
+implementaciones internas de otras funcionalidades.
+
+**16.4. Reglas obligatorias y verificables**
+
+| Código | Regla | Verificación automatizada |
+|---|---|---|
+| ARQ-01 | Aislamiento de módulos | Detectar dependencias prohibidas entre módulos y dependencias circulares. |
+| ARQ-02 | Comunicación mediante contratos públicos | Verificar dependencias entre capas y módulos, así como el uso exclusivo de contratos públicos autorizados. |
+| ARQ-03 | Domain puro | Rechazar referencias a Laravel, Eloquent, facades y peticiones HTTP dentro de Domain. |
+| ARQ-04 | Patrón Actions | Separar casos de uso de los controladores y verificar su comportamiento mediante pruebas automatizadas. |
+| ARQ-05 | Servicios Angular | Impedir llamadas directas a HTTP desde componentes. |
+| ARQ-06 | Carga diferida | Verificar la configuración de rutas de cada módulo y detectar cargas anticipadas no autorizadas. |
+| ARQ-07 | Búsquedas remotas | Comprobar que las respuestas obsoletas no sustituyan búsquedas recientes. |
+| ARQ-08 | Integridad institucional | Preservar identidad, relaciones, permisos e historial mediante comprobaciones de contratos y pruebas focalizadas. |
+| ARQ-09 | Integración continua | Ejecutar pruebas de arquitectura y bloquear publicaciones que incumplan las reglas mediante un control CI obligatorio. |
+
+Para ARQ-07, la cancelación de solicitudes anteriores o mecanismos
+equivalentes de identificación de consultas deberán garantizar
+que solamente la búsqueda vigente pueda actualizar el resultado.
+Las pruebas verificarán expresamente respuestas fuera de orden.
+
+Para ARQ-08 se conservarán la identidad Persona-Usuario, las
+relaciones institucionales, las asignaciones, los permisos,
+las restricciones de acceso y los historiales existentes.
+Los cambios de modelo requerirán autorización institucional.
+
+Las pruebas arquitectónicas y unitarias no sustituyen las pruebas
+funcionales reales exigidas por el artículo 15.
+Las comprobaciones con datos institucionales conservarán sus
+autorizaciones, aislamiento y protecciones vigentes.
+
+**16.5. Herramientas de comprobación**
+
+Las primeras implementaciones aprovecharán PHPUnit, TypeScript
+y Vitest, ya declarados en los proyectos.
+
+No se autoriza instalar herramientas adicionales, modificar
+dependencias ni actualizar archivos de bloqueo sin aprobación
+independiente.
+
+Las comprobaciones de arquitectura serán reproducibles,
+automatizadas y capaces de emitir un resultado de fallo
+cuando se detecte una infracción aplicable.
+
+**16.6. Adecuación incremental y deuda arquitectónica**
+
+Las funcionalidades publicadas y las pruebas previamente aprobadas
+se conservarán.
+
+La incorporación de controles utilizará una línea base de
+dependencias heredadas identificadas y documentadas.
+No se introducirán nuevas infracciones ni se ampliarán las
+existentes sin autorización institucional expresa.
+
+Las excepciones deberán identificar el módulo, responsable,
+justificación, alcance y condición de retiro.
+No se permitirá regenerar automáticamente la línea base
+para ocultar incumplimientos nuevos.
+
+Cada intervención reducirá progresivamente la deuda existente,
+sin imponer refactorizaciones masivas ni repetir pruebas
+funcionales aprobadas sin causa justificada.
+
+**16.7. Integración continua obligatoria**
+
+La arquitectura será un criterio de aceptación y publicación.
+
+Los repositorios oficiales deberán contar con controles
+automatizados de arquitectura y comprobaciones obligatorias
+antes de integrar cambios en main.
+
+La activación técnica comprenderá workflows de CI, comprobaciones
+negativas y positivas, y una configuración efectiva de GitHub
+que impida integrar cambios con resultados obligatorios fallidos.
+
+Un workflow ejecutado después de publicar no constituye por sí
+solo un bloqueo efectivo de integración.
+
+La activación será coordinada y autorizada expresamente,
+sin fusiones automáticas ni modificación unilateral de las
+reglas de publicación.
+
+Hasta confirmar dichos controles, se realizará revisión
+arquitectónica focalizada previa a cada publicación.
+No se declarará activo un bloqueo CI no comprobado.
+
+**16.8. Coordinación institucional**
+
+SIGA-C2 coordinará los contratos arquitectónicos, las reglas
+transversales y la implementación inicial de los controles CI.
+
+SIGA-C1 y SIGA-C2 mantendrán sus tareas exclusivas y serán
+responsables del cumplimiento arquitectónico de sus módulos.
+
+La sincronización continuará exclusivamente mediante GitHub.
+Se mantienen las autorizaciones, el Guardián y los artículos 1 a 15.
+
+Las condiciones de colaboración del artículo 14 se respetarán.
+No se modificarán las ramas independientes de Manuel.
+Sus integraciones a main deberán satisfacer las comprobaciones
+institucionales aplicables.
+
+**16.9. Vigencia y trazabilidad**
+
+El CID-SIGA v1.4 adquirirá vigencia documental al publicarse
+en main de ambos repositorios oficiales.
+
+La implementación y activación de los controles automáticos
+serán incrementos independientes de la formalización documental.
+
+Ningún módulo será declarado arquitectónicamente adecuado,
+funcionalmente validado u operativo sin evidencia suficiente.
+
+### Artículo 17. Rectoría exclusiva y equivalencia funcional
+
+**17.1. Autoridad institucional**
+
+SIGA-C2 es el equipo rector del proyecto SIGA y mantiene
+la estructura principal completa en ejecución.
+
+Previa autorización del titular del proyecto, SIGA-C2 es el
+único equipo autorizado para formalizar, modificar y publicar:
+
+- El Contrato Institucional de Desarrollo SIGA.
+- Los acuerdos y directrices institucionales.
+- La metodología y forma de trabajo.
+- La arquitectura principal y transversal.
+- Las reglas de desarrollo y organización modular.
+- Las asignaciones y responsabilidades institucionales.
+- Los procedimientos de sincronización y publicación.
+- Las reglas de arquitectura e integración continua.
+
+El titular del proyecto conserva la autoridad final.
+
+SIGA-C1 conserva sus responsabilidades de desarrollo,
+puede presentar propuestas de modificación y registrar sus
+avances y checkpoints técnicos.
+
+SIGA-C1 deberá adecuarse a la estructura principal definida por
+SIGA-C2 y abstenerse de modificar unilateralmente los acuerdos,
+la metodología, las reglas transversales y el contrato.
+
+Toda instrucción o acuerdo transversal deberá formalizarse
+mediante SIGA-C2 y publicarse en GitHub.
+
+Los equipos y sus asistentes consultarán los documentos
+institucionales publicados antes de intervenir.
+
+La coordinación ordinaria no requerirá que el titular traslade
+manualmente acuerdos entre conversaciones de SIGA-C1 y SIGA-C2.
+
+**17.2. Principio de espejo institucional**
+
+SIGA-C2 desarrolla y mantiene la estructura completa de referencia.
+
+SIGA-C1 deberá reproducir la estructura institucional publicada
+y mantener equivalencia funcional y visual con SIGA-C2.
+
+Para una misma versión institucional publicada, ambos equipos
+deberán conservar:
+
+- La misma estructura de módulos y carpetas en cada repositorio.
+- La misma arquitectura institucional.
+- Los mismos contratos públicos.
+- La misma interfaz oficial.
+- Los mismos menús, submenús y navegación.
+- Las mismas rutas y funcionalidades publicadas.
+- Los mismos módulos activos para el administrador institucional.
+- Las mismas capacidades efectivas para administradores equivalentes.
+- Las mismas reglas institucionales de autorización.
+- La misma organización visual de los módulos compartidos.
+
+Las contribuciones aprobadas de SIGA-C1 también deberán
+incorporarse a SIGA-C2 mediante GitHub.
+
+Los incrementos locales todavía no publicados se conservarán
+y se distinguirán expresamente de la versión institucional.
+
+La existencia de diferencias temporales durante un desarrollo
+no autoriza mantener versiones institucionales incompatibles.
+
+**17.3. Verificación de equivalencia**
+
+Cada equipo deberá documentar, cuando corresponda,
+la evidencia de ejecución de la versión institucional:
+
+- Repositorios y commits efectivos.
+- Inventario de módulos publicados.
+- Módulos visibles y activos para el administrador.
+- Menús, submenús, rutas y navegación.
+- Capacidades y permisos efectivos del administrador equivalente.
+- Configuración funcional relevante.
+- Estado de las migraciones institucionales aplicables.
+- Diferencias detectadas y responsable de su conciliación.
+
+La coincidencia de commits por sí sola no acredita equivalencia
+funcional o visual.
+
+La equivalencia deberá comprobarse en ejecución y documentarse
+antes de declararse aprobada.
+
+Las diferencias se registrarán mediante GitHub y serán
+coordinadas por SIGA-C2.
+
+**17.4. Protección del trabajo y de la información**
+
+Se conservarán las asignaciones exclusivas, los avances locales,
+las funcionalidades publicadas y las ramas independientes de
+Manuel conforme al artículo 14.
+
+La equivalencia no autoriza copiar contraseñas, tokens,
+claves privadas, sesiones, bases de datos ni información
+personal entre equipos.
+
+No se otorgarán permisos, roles ni privilegios adicionales
+para ocultar diferencias de funcionamiento.
+
+Toda modificación de permisos, migraciones, infraestructura
+o datos requerirá su autorización correspondiente.
+
+Se mantendrá el Guardián G02 antes de intervenir, publicar
+y concluir una sincronización.
+
+Se evitará repetir pruebas previamente aprobadas para el mismo
+alcance y versión, salvo que una modificación invalide su evidencia.
+
+**17.5. Publicación y comunicación institucional**
+
+GitHub será la fuente oficial compartida de instrucciones,
+acuerdos, contratos y decisiones institucionales.
+
+Los acuerdos deberán disponer de identificador, fecha,
+responsables, alcance, dependencias, estado y evidencia.
+
+SIGA-C2 será responsable de la integración normativa y de
+mantener coherentes los documentos de ambos repositorios.
+
+Los cambios al contrato requerirán autorización del titular,
+nueva versión y checkpoint publicado en ambos repositorios.
+
+Los registros técnicos de SIGA-C1 se limitarán a sus tareas
+y no podrán modificar las disposiciones normativas vigentes.
+
+**17.6. Vigencia**
+
+El artículo 17 complementa los artículos 1 a 16 y precisa
+la rectoría establecida en el artículo 2.
+
+CID-SIGA v1.4 adquirirá vigencia documental al publicarse
+en la rama main de ambos repositorios oficiales.
+
+La publicación documental y la comprobación de equivalencia
+funcional constituyen etapas independientes.

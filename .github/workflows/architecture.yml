@@ -1,0 +1,99 @@
+name: SIGA Arquitectura Frontend
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  architecture-frontend:
+    name: SIGA Architecture Frontend
+    runs-on: windows-2025
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Protect architecture baseline
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          & .github/scripts/verify-architecture-baseline.ps1 `
+            -BaselinePath 'architecture/frontend-baseline.json' `
+            -BaseCommit $env:BASE_SHA `
+            -InitialCommit 'cedca617d074495168983c77273f79f3b82c7c1d' `
+            -InitialSha256 '63C04A2DCA5C97E434825481159774B380663AF2DFCA794AC930E3BC126CB531'
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+
+      - name: Restore locked dependencies
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Npm ci failed.'
+          }
+
+      - name: Architecture TypeScript
+        shell: pwsh
+        run: |
+          node node_modules/typescript/bin/tsc `
+            --project architecture/tsconfig-ci.json
+
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Architecture TypeScript failed.'
+          }
+
+      - name: Institutional architecture Vitest
+        shell: pwsh
+        run: |
+          $Report = Join-Path $env:RUNNER_TEMP 'siga-architecture-vitest.json'
+
+          node node_modules/vitest/vitest.mjs run `
+            --config architecture/vitest.config.mts `
+            architecture/frontend-architecture.test.mts `
+            --testTimeout=120000 `
+            --reporter=json `
+            --outputFile=$Report
+
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Architecture Vitest failed.'
+          }
+
+          $Result = Get-Content -LiteralPath $Report -Raw |
+            ConvertFrom-Json
+
+          $Cases = @(
+            foreach ($File in $Result.testResults) {
+              foreach ($Test in $File.assertionResults) {
+                $Test
+              }
+            }
+          )
+
+          if ($Cases.Count -lt 15) {
+            throw 'Architecture test inventory below approved minimum.'
+          }
+
+          foreach ($Case in $Cases) {
+            if ($Case.status -ne 'passed') {
+              throw "Architecture test did not pass: $($Case.fullName)"
+            }
+          }
+
+          Write-Host "ARCHITECTURE_TESTS_PASSED=$($Cases.Count)"
