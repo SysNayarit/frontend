@@ -253,3 +253,30 @@ historial oficial de GitHub.
 - Sincronizacion posterior: un incremento documental por repositorio; conciliar con fast-forward autorizado antes de iniciar la siguiente tarea, conforme al articulo 11.
 - Siguiente: cierre de la proteccion obligatoria de CI cuando exista acceso administrativo suficiente; continuacion de EF-06 bajo los acuerdos vigentes y previa alineacion.
 
+
+## CID-SIGA-ARQ-CONTRATOS-ANGULAR-001
+
+- Fecha: 2026-12-19.
+- Equipo responsable: SIGA-C2.
+- Etapa: ARQ-05-P03.
+- Contrato: CID-SIGA v1.3.
+- Dependencia: ARQ-05-P02 aprobada tecnicamente.
+- Contratos Angular: Identidad, Autenticacion, Personas y Usuarios.
+- Composicion: proveedores institucionales registrados en src/main.ts.
+- Servicios de autenticacion existentes: reutilizados.
+- Transporte: puerto tipado y adaptador de infraestructura.
+- API REST existente: conservada, sin endpoints nuevos.
+- Nuevos archivos TypeScript: 6.
+- Validacion TypeScript del incremento: aprobada.
+- Diferencias arquitectonicas respecto a la linea base: 0.
+- Excepciones nuevas: 0.
+- Lineas base e inspectores: intactos.
+- Pruebas Backend y Vitest previamente aprobadas: no repetidas.
+- Modulos academicos SIGA-C1: intactos.
+- Doce archivos locales ARQ-05-P02 Backend: conservados.
+- Avances EF-06: conservados.
+- Migraciones, instalaciones y escrituras institucionales: ninguna.
+- Administracion de cuentas y flujos visuales compartidos: pendientes de integracion.
+- Validacion autenticada real: pendiente.
+- Publicacion: pendiente de autorizacion.
+- Siguiente etapa: ARQ-05-P04.
