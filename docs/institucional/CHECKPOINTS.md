@@ -280,3 +280,98 @@ historial oficial de GitHub.
 - Validacion autenticada real: pendiente.
 - Publicacion: pendiente de autorizacion.
 - Siguiente etapa: ARQ-05-P04.
+
+## CID-SIGA-COORDINACION-001
+
+- Fecha del acuerdo: 2026-12-19.
+- Contrato anterior: CID-SIGA v1.3.
+- Contrato aprobado: CID-SIGA v1.4.
+- Artículo incorporado: 17.
+- Autoridad final: titular del proyecto.
+- Responsable de integración normativa: SIGA-C2.
+- Responsable de adecuación: SIGA-C1.
+- Alcance: todos los módulos y procedimientos institucionales.
+- Dependencias: CID-SIGA v1.3, G02 y asignaciones vigentes.
+- Backend de partida: 95b3e59fd9bb2dd7775a5b2747871ec3888308e8.
+- Frontend de partida: 3caae8e85da201c16192733cdb608163b72d9637.
+- Autorización de formalización y publicación: recibida.
+- Vigencia: publicación conjunta en main de ambos repositorios.
+- Commits de publicación: identificables por este acuerdo en Git.
+- Validación documental: coherencia de los contratos y del registro.
+- Equivalencia visual y funcional: pendiente de evidencia conjunta.
+- Pruebas funcionales anteriores: conservadas.
+- Migraciones y modificaciones de permisos: fuera de alcance.
+
+### Rectoría exclusiva
+
+SIGA-C2 es el equipo rector del proyecto SIGA y mantiene
+la estructura principal completa en ejecución.
+
+Previa autorización del titular del proyecto, SIGA-C2 es el
+único equipo autorizado para formalizar, modificar y publicar:
+
+- El Contrato Institucional de Desarrollo SIGA.
+- Los acuerdos y directrices institucionales.
+- La metodología y forma de trabajo.
+- La arquitectura principal y transversal.
+- Las reglas de desarrollo y organización modular.
+- Las asignaciones y responsabilidades institucionales.
+- Los procedimientos de sincronización y publicación.
+- Las reglas de arquitectura e integración continua.
+
+El titular del proyecto conserva la autoridad final.
+
+SIGA-C1 conserva sus responsabilidades de desarrollo,
+puede presentar propuestas de modificación y registrar sus
+avances y checkpoints técnicos.
+
+SIGA-C1 deberá adecuarse a la estructura principal definida por
+SIGA-C2 y abstenerse de modificar unilateralmente los acuerdos,
+la metodología, las reglas transversales y el contrato.
+
+Toda instrucción o acuerdo transversal deberá formalizarse
+mediante SIGA-C2 y publicarse en GitHub.
+
+Los equipos y sus asistentes consultarán los documentos
+institucionales publicados antes de intervenir.
+
+La coordinación ordinaria no requerirá que el titular traslade
+manualmente acuerdos entre conversaciones de SIGA-C1 y SIGA-C2.
+
+### Equivalencia institucional
+
+SIGA-C2 desarrolla y mantiene la estructura completa de referencia.
+
+SIGA-C1 deberá reproducir la estructura institucional publicada
+y mantener equivalencia funcional y visual con SIGA-C2.
+
+Para una misma versión institucional publicada, ambos equipos
+deberán conservar:
+
+- La misma estructura de módulos y carpetas en cada repositorio.
+- La misma arquitectura institucional.
+- Los mismos contratos públicos.
+- La misma interfaz oficial.
+- Los mismos menús, submenús y navegación.
+- Las mismas rutas y funcionalidades publicadas.
+- Los mismos módulos activos para el administrador institucional.
+- Las mismas capacidades efectivas para administradores equivalentes.
+- Las mismas reglas institucionales de autorización.
+- La misma organización visual de los módulos compartidos.
+
+Las contribuciones aprobadas de SIGA-C1 también deberán
+incorporarse a SIGA-C2 mediante GitHub.
+
+Los incrementos locales todavía no publicados se conservarán
+y se distinguirán expresamente de la versión institucional.
+
+La existencia de diferencias temporales durante un desarrollo
+no autoriza mantener versiones institucionales incompatibles.
+
+### Continuidad
+
+- Conservar los avances exclusivos de ambos equipos.
+- Identificar las diferencias reales de la interfaz administrativa.
+- Corregir las diferencias bajo coordinación de SIGA-C2.
+- Adecuar SIGA-C1 mediante sincronización institucional autorizada.
+- Registrar posteriormente la evidencia de equivalencia funcional.

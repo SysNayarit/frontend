@@ -1,4 +1,4 @@
-# CID-SIGA v1.3
+# CID-SIGA v1.4
 ## Contrato Institucional de Desarrollo SIGA
 
 **Aprobación:** 2026-12-08
@@ -6,8 +6,10 @@
 **Actualización v1.3:** 2026-12-17
 **Aplicación:** SIGA-C1, SIGA-C2 y asistentes de IA.
 **Checkpoint inicial:** CID-SIGA-20261208-001
-**Checkpoint vigente de v1.3:** CID-SIGA-ARQ-20261217-001
-**Vigencia v1.3:** al publicarse en main de ambos repositorios.
+**Checkpoint histórico de v1.3:** CID-SIGA-ARQ-20261217-001
+**Actualización v1.4:** 2026-12-19
+**Checkpoint vigente:** CID-SIGA-COORDINACION-001
+**Vigencia v1.4:** al publicarse en main de ambos repositorios.
 
 ### Artículo 1. Fuente oficial
 Los repositorios oficiales son Gardurom/Backend y
@@ -390,7 +392,7 @@ institucionales aplicables.
 
 **16.9. Vigencia y trazabilidad**
 
-El CID-SIGA v1.3 adquirirá vigencia documental al publicarse
+El CID-SIGA v1.4 adquirirá vigencia documental al publicarse
 en main de ambos repositorios oficiales.
 
 La implementación y activación de los controles automáticos
@@ -398,3 +400,144 @@ serán incrementos independientes de la formalización documental.
 
 Ningún módulo será declarado arquitectónicamente adecuado,
 funcionalmente validado u operativo sin evidencia suficiente.
+
+### Artículo 17. Rectoría exclusiva y equivalencia funcional
+
+**17.1. Autoridad institucional**
+
+SIGA-C2 es el equipo rector del proyecto SIGA y mantiene
+la estructura principal completa en ejecución.
+
+Previa autorización del titular del proyecto, SIGA-C2 es el
+único equipo autorizado para formalizar, modificar y publicar:
+
+- El Contrato Institucional de Desarrollo SIGA.
+- Los acuerdos y directrices institucionales.
+- La metodología y forma de trabajo.
+- La arquitectura principal y transversal.
+- Las reglas de desarrollo y organización modular.
+- Las asignaciones y responsabilidades institucionales.
+- Los procedimientos de sincronización y publicación.
+- Las reglas de arquitectura e integración continua.
+
+El titular del proyecto conserva la autoridad final.
+
+SIGA-C1 conserva sus responsabilidades de desarrollo,
+puede presentar propuestas de modificación y registrar sus
+avances y checkpoints técnicos.
+
+SIGA-C1 deberá adecuarse a la estructura principal definida por
+SIGA-C2 y abstenerse de modificar unilateralmente los acuerdos,
+la metodología, las reglas transversales y el contrato.
+
+Toda instrucción o acuerdo transversal deberá formalizarse
+mediante SIGA-C2 y publicarse en GitHub.
+
+Los equipos y sus asistentes consultarán los documentos
+institucionales publicados antes de intervenir.
+
+La coordinación ordinaria no requerirá que el titular traslade
+manualmente acuerdos entre conversaciones de SIGA-C1 y SIGA-C2.
+
+**17.2. Principio de espejo institucional**
+
+SIGA-C2 desarrolla y mantiene la estructura completa de referencia.
+
+SIGA-C1 deberá reproducir la estructura institucional publicada
+y mantener equivalencia funcional y visual con SIGA-C2.
+
+Para una misma versión institucional publicada, ambos equipos
+deberán conservar:
+
+- La misma estructura de módulos y carpetas en cada repositorio.
+- La misma arquitectura institucional.
+- Los mismos contratos públicos.
+- La misma interfaz oficial.
+- Los mismos menús, submenús y navegación.
+- Las mismas rutas y funcionalidades publicadas.
+- Los mismos módulos activos para el administrador institucional.
+- Las mismas capacidades efectivas para administradores equivalentes.
+- Las mismas reglas institucionales de autorización.
+- La misma organización visual de los módulos compartidos.
+
+Las contribuciones aprobadas de SIGA-C1 también deberán
+incorporarse a SIGA-C2 mediante GitHub.
+
+Los incrementos locales todavía no publicados se conservarán
+y se distinguirán expresamente de la versión institucional.
+
+La existencia de diferencias temporales durante un desarrollo
+no autoriza mantener versiones institucionales incompatibles.
+
+**17.3. Verificación de equivalencia**
+
+Cada equipo deberá documentar, cuando corresponda,
+la evidencia de ejecución de la versión institucional:
+
+- Repositorios y commits efectivos.
+- Inventario de módulos publicados.
+- Módulos visibles y activos para el administrador.
+- Menús, submenús, rutas y navegación.
+- Capacidades y permisos efectivos del administrador equivalente.
+- Configuración funcional relevante.
+- Estado de las migraciones institucionales aplicables.
+- Diferencias detectadas y responsable de su conciliación.
+
+La coincidencia de commits por sí sola no acredita equivalencia
+funcional o visual.
+
+La equivalencia deberá comprobarse en ejecución y documentarse
+antes de declararse aprobada.
+
+Las diferencias se registrarán mediante GitHub y serán
+coordinadas por SIGA-C2.
+
+**17.4. Protección del trabajo y de la información**
+
+Se conservarán las asignaciones exclusivas, los avances locales,
+las funcionalidades publicadas y las ramas independientes de
+Manuel conforme al artículo 14.
+
+La equivalencia no autoriza copiar contraseñas, tokens,
+claves privadas, sesiones, bases de datos ni información
+personal entre equipos.
+
+No se otorgarán permisos, roles ni privilegios adicionales
+para ocultar diferencias de funcionamiento.
+
+Toda modificación de permisos, migraciones, infraestructura
+o datos requerirá su autorización correspondiente.
+
+Se mantendrá el Guardián G02 antes de intervenir, publicar
+y concluir una sincronización.
+
+Se evitará repetir pruebas previamente aprobadas para el mismo
+alcance y versión, salvo que una modificación invalide su evidencia.
+
+**17.5. Publicación y comunicación institucional**
+
+GitHub será la fuente oficial compartida de instrucciones,
+acuerdos, contratos y decisiones institucionales.
+
+Los acuerdos deberán disponer de identificador, fecha,
+responsables, alcance, dependencias, estado y evidencia.
+
+SIGA-C2 será responsable de la integración normativa y de
+mantener coherentes los documentos de ambos repositorios.
+
+Los cambios al contrato requerirán autorización del titular,
+nueva versión y checkpoint publicado en ambos repositorios.
+
+Los registros técnicos de SIGA-C1 se limitarán a sus tareas
+y no podrán modificar las disposiciones normativas vigentes.
+
+**17.6. Vigencia**
+
+El artículo 17 complementa los artículos 1 a 16 y precisa
+la rectoría establecida en el artículo 2.
+
+CID-SIGA v1.4 adquirirá vigencia documental al publicarse
+en la rama main de ambos repositorios oficiales.
+
+La publicación documental y la comprobación de equivalencia
+funcional constituyen etapas independientes.
