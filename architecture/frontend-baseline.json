@@ -1,0 +1,1799 @@
+{
+  "schema": 1,
+  "checkpoint": "CID-SIGA-ARQ-FRONTEND-20261217-001",
+  "base_commit": "cedca617d074495168983c77273f79f3b82c7c1d",
+  "automatic_regeneration": false,
+  "source_files": {
+    "src/app/academico/presentation/components/academic-cadet-directory.component.ts": "ce8b2e7fe3f0c26360fbf5012adfda80dc1ca2c2cea6f88233a6e7d1f5cb1a9b",
+    "src/app/academico/presentation/components/academic-cadet-lifecycle.component.ts": "8baab5cb170a55e39a9c7234178978992a8a886b595e5bb960d68e1db097211f",
+    "src/app/academico/presentation/components/academic-catalog-reader.ts": "469f3f14720f2f5f6b60e02cf8d7d95272d75dc6208146924a1a939abb54c914",
+    "src/app/academico/presentation/components/academic-individual-cadet.component.ts": "a00cf1470acbf51a3fcb7db47a4fd727ae2e1b29e071dc97a85506074baf8e7f",
+    "src/app/academico/presentation/components/academic-organization-navigation.component.ts": "9e5dff6c1e6c48d78bd05416bc33ca9264976a1528fe163d790a659200af4964",
+    "src/app/academico/presentation/components/academic-schedule-selector.component.ts": "45174de2a91cb322267cd10a6de1d2c9157bd3db099c6ada3481da75a8137083",
+    "src/app/academico/presentation/components/academic-trainers-navigation.component.ts": "61107454042ae31d6740ecfb640a894b64522f4ee4a2cb7670187d67cdaa8596",
+    "src/app/academico/presentation/pages/academic-bulk-catalog-preview-page.component.ts": "334de9f08e9d5ed4a19819fcb536ca9dd2678fc9a0f6274b204321b8089f9f48",
+    "src/app/academico/presentation/pages/academic-class-schedule-page.component.ts": "2addf889be5ccd71b1aca298f5de9efe89b39c928254ccd5fb33103e143c024c",
+    "src/app/academico/presentation/pages/academic-formadores-consulta-page.component.ts": "e1ff29a97e3539fe9cf31f2e2104fcee2414404574bc24c55a72068ebe76d023",
+    "src/app/academico/presentation/pages/academic-organization-page.component.ts": "56ed9f7ba07485d02568b98a61e3ff1b2e742953e6763b20e5c4de2a20988893",
+    "src/app/academico/presentation/pages/academic-teacher-evaluation-readiness-page.component.ts": "096894aeec19716a312508cd75d3d6c449068bc8fe49c1616b4588c94b435092",
+    "src/app/academico/presentation/pages/academic-trainer-evaluation-page.component.ts": "235a4f30c578152b8985c43536ef3a21100fa8be8ca16f8bace5dd2082102b35",
+    "src/app/academico/presentation/pages/academic-trainers-page.component.ts": "2a489d0028a95489bd9e3cd651751829ff4cb947509ee38ec0f611f763f7cbf1",
+    "src/app/academico/presentation/pages/cadet-context-evaluation-page.component.ts": "96588b62b2ae9c4e001989a4fe5782512c76859bb42885721c64f33cd9e422f2",
+    "src/app/academico/presentation/pages/cadet-context-page.component.ts": "b51dcf0030f45fd4c534c4811faa994d285f9b2b53882ac58ea9d13e65ea9d04",
+    "src/app/academico/presentation/pages/evaluation-indicators.component.ts": "180f5354c0c1636555f62459a507a45bcb897bad20eb60b621efe4b866fdbc8d",
+    "src/app/academico/presentation/pages/teacher-evaluation-page.component.ts": "a9c6953318c58c5b1139821bf1f8c00972496ba7fe6d6989a61005ad2a98b42e",
+    "src/app/app.routes.ts": "d52ce34197c8d0e444053dc56446d174a931d0ddaa84fe2f2cd6b8695225a836",
+    "src/app/app.ts": "da4893756204d15d7d8ff57870b924e48fc144da113f67dcb032c34454f4566e",
+    "src/app/asistente/presentation/pages/assistant-voice-capture.ts": "f81dcb256598ad909139553874f255065bc17feaf2376dff2c845d2e695b03e1",
+    "src/app/asistente/presentation/pages/institutional-assistant-page.component.ts": "2fc550fadcc9dcb5dd57eda42fea598389eb00a3e272c30fee3015c13e40b9e7",
+    "src/app/auth/access-status-page.component.ts": "dc9b51227422ea7425efa90e9dee30ed0d37d2f3b03167e68e57f97d024f211a",
+    "src/app/auth/auth-context.service.ts": "f14bba9560ad149fc911bac0e34a049a28e97c006ceccdfdaaa3c54580f3d1bd",
+    "src/app/auth/auth.guard.ts": "e2c155c76d1f8adead0cd2c92d5a9016336042e2ae81b6bd72a71289e62be2ab",
+    "src/app/auth/auth.models.ts": "139d759157debb8c3ecd78283fb56f9db97562a9e1f82b408eb1b46e4faafc22",
+    "src/app/auth/auth.service.ts": "8a3ed3e1c09dcc2c8d882e0e3c9ff5f57cc845edee818a047ad8c54186075640",
+    "src/app/auth/authenticated-user-display-name.ts": "b8a844570955f6c3530c42bd023bb2e4224e184c9f6c0ca268779b67453de6ef",
+    "src/app/auth/login-page.component.ts": "6651f5cdc8cd537caf9359128b4976bfdb77e54254aa9cb3cf607fb4087d0be4",
+    "src/app/auth/login.component.ts": "99284c3c4699dff236a0521c94d0243be6d95e68111947cc76401334f030d859",
+    "src/app/auth/permission.guard.ts": "d58bd3c22cea1e65ba8675c04400681ad23e007bdaa9aadc4e7eb98be4103821",
+    "src/app/auth/session-revocation.interceptor.ts": "23e775d893e89d4751e66252e355435cb76c97c7c1dfffb9cc6a7f2bfbb424e1",
+    "src/app/credenciales/presentation/pages/credential-qr-generator-page.component.ts": "8d3b4f3961a0a2f315147be572d86af1ac4b10da762ec953e3ca97c144a75d98",
+    "src/app/credenciales/presentation/pages/credential-qr-validator-page.component.ts": "7c72e67a4f4c49a6f3db7756e1e1991d02bfac11f2df4395dc635b0966d2c7fa",
+    "src/app/credenciales/presentation/pages/institutional-credential-issue-page.component.ts": "0483d8abd3f5fa475db621804e45bf811d36e2a7c0bfffe985e7f8dc6fd45369",
+    "src/app/estado-fuerza/data-access/workforce-assignments.service.ts": "5d9d04b2b15d8bb10ab8d3a1886b9f50dcafbc43f6bb24f8640b3784be05bf6b",
+    "src/app/estado-fuerza/data-access/workforce-geofences.service.ts": "cbb2eb9f7e3f11124b786bcdd8855806dc3155104acd1ecf471a6d4bc2428ed8",
+    "src/app/estado-fuerza/data-access/workforce-monitoring.service.ts": "3cdd0442d6280b1b0a122a83ee3eb2fc4ad7e0b9564347233ae522167e470552",
+    "src/app/estado-fuerza/data-access/workforce-route-checkpoints.service.ts": "ef12349b1e74d682827e2a77879f33eb84369f3155567bb04839c99809c62eda",
+    "src/app/estado-fuerza/data-access/workforce-routes.service.ts": "b79f314635f55a96269115db54f82964718227032743a187a206a2050b076c7c",
+    "src/app/estado-fuerza/data-access/workforce.service.ts": "081c407f15b223129842eba33912881b703a8e06adb7d1290694aed028f191cd",
+    "src/app/estado-fuerza/presentation/pages/workforce-assignments-page.component.ts": "e7c6dedd36885ca45e8d4ea7022cbf3212045f61c02bdf14680dda6d7417ba1c",
+    "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts": "b9bb4b86f8a5d0dd2617dfa3ca41d2b001990dac736e784c8b2f2e0a3123e0cd",
+    "src/app/estado-fuerza/presentation/pages/workforce-members-page.component.ts": "276a69c43788d0a2d5ac948b4848b8eb11defe44f823ca1a3da942c76d138667",
+    "src/app/estado-fuerza/presentation/pages/workforce-monitoring-page.component.ts": "4ba941793322502e790ea5ed48bb05fff81054b4ac9c2eef8cf631bbfaf83ee5",
+    "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts": "89763dea5651b898a7925a373d963e5216a320d91df65854f5a65d983dabea8b",
+    "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts": "0cf59494562de672503d58b70b66ec30f879ea879ca0b1a5bb485b5a429a9094",
+    "src/app/eventos/presentation/pages/event-management-page.component.ts": "95e87b2bf35ebbd7b962058845a82d85460ab246b80ebc2df6f0733e4c71f9fd",
+    "src/app/eventos/presentation/pages/event-registrations-page.component.ts": "95188f6d7b6c916d0150933e58a66768e887706100c9fb5dcc3bce053af41580",
+    "src/app/home.component.ts": "699433d088da5ffcf546ffd1b0fe829400a8ccde890e5c17ec06956e0d0c249d",
+    "src/app/personas/person-import-confirmation.service.ts": "c535d4b6f7f661b5c21e422feaa77034052d70566a88e962f46a0546c6d50899",
+    "src/app/personas/person-import.models.ts": "9d48ef3518deeda07a38af445f5f186dd491c740d47a59f3c1051ec51cae2112",
+    "src/app/personas/person-import.service.ts": "c2bb80ab0669a02e8f037e4e7af0a707ec5d6e28c4e29e97d486a074f467948c",
+    "src/app/personas/person-lifecycle.service.ts": "c8a5ada46251505cdeda808f30c74176ce980af197fbfcf379f2a503cf952d68",
+    "src/app/personas/person.models.ts": "cdea2261109432506efbf1aca105d281b10104aa88b947e834e0df47c9d13f7b",
+    "src/app/personas/person.service.ts": "752e9ae4195e8942c7e82c983320293126e1c831c7f32883faf820ba35fe7cc5",
+    "src/app/personas/presentation/atoms/person-status-badge/person-status-badge.component.ts": "1748f137ba472825224462aa9175a852de3f2b3a923160cbeac0a80cf55229c2",
+    "src/app/personas/presentation/forms/person-form.ts": "83c96595215d08deb623258bca4331b2d3442a68e0f8f1a1fd1e99ae89cab978",
+    "src/app/personas/presentation/forms/person-reauthentication-form.ts": "67eb8c9701dc24faddc31c012011271e1ad5cd8cb081b417f413b66cb68cbc7c",
+    "src/app/personas/presentation/molecules/module-navigation/module-navigation.component.ts": "2581e7aff0eb54ca07ecd4d17b3e59df2c7124ee2d3012bbd2022a53c7c75cd5",
+    "src/app/personas/presentation/molecules/person-actions/person-actions.component.ts": "4934beddd94ed1135f0839effaedc1d8b4e23746a55678f4a1b462ff073d02c1",
+    "src/app/personas/presentation/molecules/person-form-fields/person-form-fields.component.ts": "15127f4d54e63baf3de5d7d7a4c01264034b6f2914b9bd36fe10365f20e433ea",
+    "src/app/personas/presentation/molecules/person-reauthentication-field/person-reauthentication-field.component.ts": "3a22fa9ff6ad8faa44d255daa15940ba023e365244d5532f73cc88dd1dc878bd",
+    "src/app/personas/presentation/molecules/personas-pagination/personas-pagination.component.ts": "e18b64a3cc9412caa08cffc04c4da87f173bfb8bbdedb30bd524e2e9030affe4",
+    "src/app/personas/presentation/organisms/person-import-confirmation-form/person-import-confirmation-form.component.ts": "8b0cbf0cc8b268e4b466a590d1fa447e8f3e9825a35e312bea41aef4b38e8651",
+    "src/app/personas/presentation/organisms/person-import-preview/person-import-preview.component.ts": "dc9e94ee169ad9ff1556f631f00f0e086bd38262a62b854befa849369692ad37",
+    "src/app/personas/presentation/organisms/persona-detail/persona-detail.component.ts": "6f50aad35f144d51e69395034c9935135dfbbc84089d9c6fc66c7abb06350d22",
+    "src/app/personas/presentation/organisms/persona-edit-form/persona-edit-form.component.ts": "c02baedac5ecd657b835bfc745ed4c41f69f4bd0d03ea67b203f1bbd323e8e7e",
+    "src/app/personas/presentation/organisms/persona-register-form/persona-register-form.component.ts": "1d8574844f80380512a6521644ae0f73c627c739af669fa14871892698d3f54d",
+    "src/app/personas/presentation/organisms/persona-reinstate-form/persona-reinstate-form.component.ts": "47ef6dc8f479eaa2e9af37dd2d9ffed6438dc05489ec5dd66642e75109940fdd",
+    "src/app/personas/presentation/organisms/persona-withdraw-form/persona-withdraw-form.component.ts": "321b430cbef7b047ceb161775a348c3f439b17941e2545e6812c0741734f824c",
+    "src/app/personas/presentation/organisms/personas-list/personas-list.component.ts": "c29cb84a3e6ebe950cde02c8528cf075e75efd67ca3675b2025cb71516c5c303",
+    "src/app/personas/presentation/pages/person-import-page/person-import-page.component.ts": "0bb3ffef8896b4b87c5986022441acf4ab9b7fe107b34d89dda3dd6d11c8300c",
+    "src/app/personas/presentation/pages/personas-page/personas-page.component.ts": "f972244976e51ddc32069bcb4fd7f114bee0ea0f0b63b33e742672c78c6e19e5",
+    "src/app/personas/presentation/templates/personas-management-template/personas-management-template.component.ts": "9cce08ce9d582a3ba730d6d3604ecfb1b3117be32c62c6dfdf54a659201e0644",
+    "src/app/personas/presentation/utils/person-date.ts": "2cc41b2f6b108582151d3bfb9649aa4ccbcb462c50332d049cb2d0848c67d44e",
+    "src/app/profiles/presentation/molecules/profile-selector/profile-selector.component.ts": "afdeae120b819f6073d649c5823d3890a2734670210f9727ce9df8a54516bee4",
+    "src/app/profiles/presentation/organisms/profile-context/profile-context.component.ts": "5b8438693e3c98398fc57228030bd33795d43dbe15e2ade1b6ba401f540255a2",
+    "src/app/profiles/profile.models.ts": "26489991cc7100923dc7f5af5ee7ba2d46c67800e842cd57b7927fa57e958cdf",
+    "src/app/profiles/profile.service.ts": "607940c4c4df9448dd77ae3950a2b831b499ccc12a0665c6bec16cf27aac981f",
+    "src/app/shared/utils/person-display-name.ts": "e3922c42021bba60a6dfc90ecf152716f7e1c1e850c18968246bc63c8fc3f7b1",
+    "src/app/shell/presentation/molecules/authenticated-user-summary/authenticated-user-summary.component.ts": "9fc3ca7c641fb91ddc3b687e0f0a80643c39fcf6394aa9c7c11877f0c2aecba3",
+    "src/app/shell/presentation/organisms/main-navigation/main-navigation.component.ts": "c7ca8698f5794f6a8ebbe50fa300a11fcf707cd60e225e0bb33d71b58980640a",
+    "src/app/shell/presentation/templates/authenticated-layout/authenticated-layout.component.ts": "5ae21b6d4ccd69e9bfd3c107273703f826ee93f327de4ad863612ae9a7660d0a",
+    "src/app/usuarios/application/bulk-roles/bulk-role-selection.store.ts": "63e95675c3c4dd7401b1142c5de04157cb84fb0bcf8d49ec034c2ae0539878e4",
+    "src/app/usuarios/application/bulk-roles/bulk-role-users.store.ts": "9e306a8ca314a929d16cfdfed2ed7da2e3f079a6a2d7c0a8b364a4c4fba4e0f5",
+    "src/app/usuarios/application/security/role-concentration.policy.ts": "539a9a83d6eb0825f583bffd0445cb5e248a68bd73029e261d498e92e732546c",
+    "src/app/usuarios/presentation/atoms/user-access-status-badge/user-access-status-badge.component.ts": "56b70b41a0e0e6a17ea58d5b19bcef491f5fb73f38bb25783ca1545764c1651b",
+    "src/app/usuarios/presentation/forms/user-role-reauthentication-form.ts": "5b8a3a142e8efe5cde5358640424c0f864dcfa129f1699330cbf01cd1de9b836",
+    "src/app/usuarios/presentation/molecules/user-role-reauthentication-field/user-role-reauthentication-field.component.ts": "b2c6be6f0b2a2a9ced772e5b2a9b1ca060db69d589d040f0ab7b4f8d55f7bf6d",
+    "src/app/usuarios/presentation/molecules/user-role-selector/user-role-selector.component.ts": "cdd01a2bf70912319a656c711c3683275fc01867cde2c7bfec6758619e5be8df",
+    "src/app/usuarios/presentation/molecules/users-module-navigation/users-module-navigation.component.ts": "ef8c48f6a1d440067369c4ebe6e235404282f1a5a7bdb29b0f2dbcaa8539f108",
+    "src/app/usuarios/presentation/molecules/users-pagination/users-pagination.component.ts": "81b0ac4d70abdb3cbda4a7819df3694fa3fc1e25973013e69d67efcc7c66983a",
+    "src/app/usuarios/presentation/organisms/available-person-selector/available-person-selector.component.ts": "24015310806a57608cc088da30e49f05ccdf86829446fbedeeb33b1b07484243",
+    "src/app/usuarios/presentation/organisms/bulk-role-confirmation/bulk-role-confirmation.component.ts": "93b12ed03e7a279019e3c6103a709ab5de75f58e78d2ae40fbb58a9463853521",
+    "src/app/usuarios/presentation/organisms/role-permissions-inspector/role-permissions-inspector.component.ts": "ee807bdc89a7898943e99d8e9a8f283e0642042f89bcc61bdd3a47f13f84c9ae",
+    "src/app/usuarios/presentation/organisms/user-access-panel/user-access-panel.component.ts": "c1fb4950cc94e21331607ccde068f4cd3a6f74fda00b9a29d84b0428e81847fb",
+    "src/app/usuarios/presentation/organisms/user-create-form/user-create-form.component.ts": "e4db5bdc6e619e909c76d75c899239d8430375beac5b72a95a62d3d59decd0a6",
+    "src/app/usuarios/presentation/organisms/user-list/user-list.component.ts": "697fd0be5420f3c019039b09268a27d2f2b0ce646da71a229844883aec99e6a8",
+    "src/app/usuarios/presentation/organisms/user-profile-administration/user-profile-administration.component.ts": "1ce63023925c760d3740151745d8df414d0a3a92987ab4961294bf4b9731360c",
+    "src/app/usuarios/presentation/organisms/user-role-confirmation/user-role-confirmation.component.ts": "8354f135960333e597ec99efa5464dbf3757736592280bc2dfe83e5fbf5aee68",
+    "src/app/usuarios/presentation/organisms/user-role-permissions-browser/user-role-permissions-browser.component.ts": "e44de5952ad940b402395352f73c71004dcf332d5e05252ec022c66edf5fefbd",
+    "src/app/usuarios/presentation/organisms/user-roles/user-roles.component.ts": "c1db70d4c43d45205d0855b3bcc4390638a28ed1ea3d195e6e7b2238b1e0dc87",
+    "src/app/usuarios/presentation/pages/bulk-role-assignment-page/bulk-role-assignment-page.component.ts": "da9b3a02e917a33034fa6a9b4e55328d86d0938bb87457f82f91b1e31a7cffe4",
+    "src/app/usuarios/presentation/pages/profiles-permissions-page/profiles-permissions-page.component.ts": "ff2e539f4f09e30b47e9c9d22f7f0efa92347d616d6710cb027a9054956005dc",
+    "src/app/usuarios/presentation/pages/user-registration-page/user-registration-page.component.ts": "5c99a83c92a76364bbe6f79b7c1c67001c9c978f7d74c6f5ec056c0939d66a9b",
+    "src/app/usuarios/presentation/pages/users-management-page/users-management-page.component.ts": "a30ab2dc0fe9e91ac845e5394ee25a8c4125c78aeed6749c69b8a7e7510aa641",
+    "src/app/usuarios/presentation/pages/users-page/users-page.component.ts": "8bd36a3d7c910c089f20c1d1f8b1fb41deaee25cf4eb1b3b195fb677057a5d57",
+    "src/app/usuarios/user-access.models.ts": "2841a04338cd3c95e9b1da5010ff728e67ebd97ca0a21a399afc82b436cf2a55",
+    "src/app/usuarios/user-access.service.ts": "dff56994ffa924934bf680c9d27394447f2900a79c94aff3425b2f756c377a58",
+    "src/app/usuarios/user-role.models.ts": "868d9f7586464a9d903a57d8af539a65a6173a396ef74a58448cdb052ee5341a",
+    "src/app/usuarios/user-role.service.ts": "bf88c56af9fc5b4dccf11b3172bbd940cb43011ae70d8512871e4b0a36195137",
+    "src/app/usuarios/user.models.ts": "c18d766707964ed62d85fc686425b12d1cdc206cb06cb3c396e18ea0e67892ba",
+    "src/app/usuarios/user.service.ts": "ad48fcbff2c0329fc180eaa6ba46af7a26b919d99dfd2cb150b15c574435d971",
+    "src/main.ts": "eaa417c9ab940626a3d030c7fe003fb4afc5ae9b38a02b543c800ba4927bf976"
+  },
+  "entries": [
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/access-status-page.component.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/auth-context.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/auth.guard.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/auth.models.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/auth.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/authenticated-user-display-name.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/login-page.component.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/login.component.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/permission.guard.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/auth/session-revocation.interceptor.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/personas/person-import-confirmation.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/personas/person-import.models.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/personas/person-import.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/personas/person-lifecycle.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/personas/person.models.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/personas/person.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/profiles/profile.models.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/profiles/profile.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/shared/utils/person-display-name.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/usuarios/user-access.models.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/usuarios/user-access.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/usuarios/user-role.models.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/usuarios/user-role.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/usuarios/user.models.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-01",
+      "source": "src/app/usuarios/user.service.ts",
+      "target": "UBICACION_LEGACY",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/personas/person.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/person.models.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/person.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/presentation/forms/person-form.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/presentation/organisms/persona-edit-form/persona-edit-form.component.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-lifecycle.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-lifecycle.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-lifecycle.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-cadet-lifecycle.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-individual-cadet.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-individual-cadet.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-trainers-navigation.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/components/academic-trainers-navigation.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-class-schedule-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-class-schedule-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-class-schedule-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-class-schedule-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-organization-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-organization-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-teacher-evaluation-readiness-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-teacher-evaluation-readiness-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-trainers-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/academico/presentation/pages/academic-trainers-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/app.routes.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/presentation/pages/person-import-page/person-import-page.component.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/app.routes.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/presentation/pages/personas-page/personas-page.component.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/asistente/presentation/pages/institutional-assistant-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/asistente/presentation/pages/institutional-assistant-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/auth/auth.guard.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/auth/authenticated-user-display-name.ts",
+      "target": "CONTRATO_PRIVADO:src/app/shared/utils/person-display-name.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/auth/login.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/auth/permission.guard.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/auth/session-revocation.interceptor.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/credenciales/presentation/pages/institutional-credential-issue-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/credenciales/presentation/pages/institutional-credential-issue-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/personas/person.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/credenciales/presentation/pages/institutional-credential-issue-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/credenciales/presentation/pages/institutional-credential-issue-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/person.models.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/credenciales/presentation/pages/institutional-credential-issue-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/personas/person.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-assignments-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-assignments-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-assignments-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-assignments.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-assignments-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-assignments-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-assignments-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-assignments.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-geofences.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-geofences-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-members-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-members-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-members-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-members-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-members-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-monitoring-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-monitoring-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-monitoring-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-monitoring.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-monitoring-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-monitoring-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-monitoring-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-route-checkpoints.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-routes.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-route-checkpoints.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-assignments.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce-routes.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/estado-fuerza/data-access/workforce.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/estado-fuerza/presentation/pages/workforce-routes-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/home.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/home.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/academico/presentation/pages/evaluation-indicators.component.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/person-import-confirmation.service.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/person-lifecycle.service.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/organisms/persona-detail/persona-detail.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/shared/utils/person-display-name.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/organisms/persona-reinstate-form/persona-reinstate-form.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/shared/utils/person-display-name.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/organisms/persona-withdraw-form/persona-withdraw-form.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/shared/utils/person-display-name.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/organisms/personas-list/personas-list.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/shared/utils/person-display-name.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/pages/person-import-page/person-import-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/personas/person-import-confirmation.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/pages/person-import-page/person-import-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/personas/person-import.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/pages/personas-page/personas-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/pages/personas-page/personas-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/personas/person-lifecycle.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/pages/personas-page/personas-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/personas/person.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/personas/presentation/pages/personas-page/personas-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/profiles/presentation/organisms/profile-context/profile-context.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/profiles/profile.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/shell/presentation/molecules/authenticated-user-summary/authenticated-user-summary.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.models.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/shell/presentation/molecules/authenticated-user-summary/authenticated-user-summary.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/authenticated-user-display-name.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/shell/presentation/templates/authenticated-layout/authenticated-layout.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/shell/presentation/templates/authenticated-layout/authenticated-layout.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/shell/presentation/templates/authenticated-layout/authenticated-layout.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/shell/presentation/templates/authenticated-layout/authenticated-layout.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/shell/presentation/templates/authenticated-layout/authenticated-layout.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/profiles/presentation/organisms/profile-context/profile-context.component.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/application/bulk-roles/bulk-role-users.store.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/molecules/users-module-navigation/users-module-navigation.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/molecules/users-module-navigation/users-module-navigation.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/available-person-selector/available-person-selector.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-access-panel/user-access-panel.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-access-panel/user-access-panel.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-access-panel/user-access-panel.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user-access.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-access-panel/user-access-panel.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-access-panel/user-access-panel.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-profile-administration/user-profile-administration.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-profile-administration/user-profile-administration.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-profile-administration/user-profile-administration.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-profile-administration/user-profile-administration.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-role-permissions-browser/user-role-permissions-browser.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/organisms/user-role-permissions-browser/user-role-permissions-browser.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/bulk-role-assignment-page/bulk-role-assignment-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/bulk-role-assignment-page/bulk-role-assignment-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/bulk-role-assignment-page/bulk-role-assignment-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user-role.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/bulk-role-assignment-page/bulk-role-assignment-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/bulk-role-assignment-page/bulk-role-assignment-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/bulk-role-assignment-page/bulk-role-assignment-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/profiles-permissions-page/profiles-permissions-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/profiles-permissions-page/profiles-permissions-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/user-registration-page/user-registration-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/user-registration-page/user-registration-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/user-registration-page/user-registration-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/user-registration-page/user-registration-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/user-registration-page/user-registration-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/users-page/users-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/users-page/users-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/users-page/users-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user-role.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/users-page/users-page.component.ts",
+      "target": "CAPA_PROHIBIDA:src/app/usuarios/user.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/users-page/users-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-02",
+      "source": "src/app/usuarios/presentation/pages/users-page/users-page.component.ts",
+      "target": "CONTRATO_PRIVADO:src/app/auth/auth.service.ts",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/components/academic-cadet-directory.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/components/academic-cadet-lifecycle.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/components/academic-catalog-reader.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/components/academic-individual-cadet.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/components/academic-schedule-selector.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/academic-bulk-catalog-preview-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/academic-class-schedule-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/academic-formadores-consulta-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/academic-organization-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/academic-teacher-evaluation-readiness-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/academic-trainer-evaluation-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/academic-trainers-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/cadet-context-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/academico/presentation/pages/teacher-evaluation-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/asistente/presentation/pages/institutional-assistant-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/credenciales/presentation/pages/credential-qr-generator-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/credenciales/presentation/pages/credential-qr-validator-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/credenciales/presentation/pages/institutional-credential-issue-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/eventos/presentation/pages/event-management-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/eventos/presentation/pages/event-registrations-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/home.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/usuarios/presentation/organisms/role-permissions-inspector/role-permissions-inspector.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/usuarios/presentation/organisms/user-profile-administration/user-profile-administration.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/usuarios/presentation/organisms/user-role-permissions-browser/user-role-permissions-browser.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/usuarios/presentation/pages/profiles-permissions-page/profiles-permissions-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-05",
+      "source": "src/app/usuarios/presentation/pages/users-page/users-page.component.ts",
+      "target": "HTTP_DIRECTO:HttpClient",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-06",
+      "source": "src/app/app.routes.ts",
+      "target": "RUTA_NO_DIFERIDA:personas",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    },
+    {
+      "rule": "ARQ-06",
+      "source": "src/app/app.routes.ts",
+      "target": "RUTA_NO_DIFERIDA:personas/importaciones",
+      "count": 1,
+      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
+      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
+      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
+    }
+  ]
+}

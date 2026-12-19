@@ -1,7 +1,7 @@
 # SIGA | Registro Institucional de Asignaciones
 
-**Contrato:** CID-SIGA v1.2
-**Checkpoint:** CID-SIGA-20261210-001
+**Contrato:** CID-SIGA v1.3
+**Checkpoint:** CID-SIGA-ARQ-20261217-001
 **Estado documental:** aprobado; vigente al publicarse en main.
 **Equipos:** SIGA-C1 y SIGA-C2.
 
@@ -17,7 +17,8 @@
 - Una nueva tarea requiere alineación previa.
 - Los incrementos verificados se publican frecuentemente.
 - Todo acuerdo relevante requiere checkpoint institucional.
-- Toda tarea aplicará el artículo 15 del CID-SIGA v1.2.
+- Toda tarea aplicará los artículos 15 y 16 del CID-SIGA v1.3.
+- Las reglas ARQ-01 a ARQ-09 serán de aplicación institucional.
 - No se aceptarán funcionalidades simuladas.
 - El cierre funcional exige evidencia de operación real.
 - Una publicación parcial no equivale a módulo concluido.
@@ -95,6 +96,8 @@ Este registro se actualizará con asignaciones reales.
 | PENDIENTE | SIGA-C1 | Evaluación docente | Por registrar | PENDIENTE | - |
 | PENDIENTE | SIGA-C2 | Credencialización y QR | Por registrar | PENDIENTE | - |
 | PENDIENTE | SIGA-C2 | Asistente institucional | Por registrar | PENDIENTE | - |
+| ARQ-01 | SIGA-C2 | Arquitectura institucional transversal | IA-ARQ-C2 | PENDIENTE_PUBLICACION | - |
+| ARQ-03 | SIGA-C2 | Controles arquitectonicos Angular | IA-ARQ-C2 | PENDIENTE_PUBLICACION | - |
 
 Las filas anteriores describen áreas de responsabilidad;
 no constituyen asignaciones activas.

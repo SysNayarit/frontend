@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "files": [
+    "./frontend-inspector.mts",
+    "./frontend-architecture.test.mts",
+    "./vitest.config.mts",
+    "../src/app/shared/application/public-api/latest-remote-search.ts"
+  ]
+}

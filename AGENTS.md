@@ -8,7 +8,7 @@ Leer antes de trabajar:
 Verificar equipo, módulo asignado, rama, origin,
 HEAD local, GitHub y modificaciones pendientes.
 
-## Funcionalidad real obligatoria — CID-SIGA v1.2
+## Funcionalidad real obligatoria — CID-SIGA v1.3
 
 Aplicar el artículo 15 antes de desarrollar, validar,
 publicar o declarar concluida una funcionalidad.
@@ -42,3 +42,21 @@ institucional, detener la operación y resolverla.
 
 Las instrucciones técnicas existentes se conservan
 como referencia, sujetas a autorización institucional.
+
+## Arquitectura modular obligatoria — Artículo 16
+
+Aplicar las reglas ARQ-01 a ARQ-09 del CID-SIGA v1.3.
+
+- Respetar el monolito modular Laravel y la organización Angular por funcionalidades.
+- Conservar la separación Domain, Application, Infrastructure y Presentation.
+- Mantener Domain independiente de Laravel, Eloquent, facades y HTTP.
+- Utilizar Actions para los casos de uso y contratos públicos entre módulos.
+- Utilizar servicios Angular, componentes standalone y carga diferida.
+- Impedir que respuestas remotas obsoletas sustituyan resultados recientes.
+- Preservar identidad, relaciones, permisos e historial institucional.
+- Incorporar pruebas automatizadas de arquitectura.
+- Conservar funcionalidades publicadas y reducir la deuda arquitectónica de forma incremental.
+- No instalar herramientas adicionales ni activar reglas de GitHub sin autorización.
+- No presentar controles CI pendientes como activos.
+- Conservar las asignaciones exclusivas de SIGA-C1 y SIGA-C2.
+- No sustituir las comprobaciones funcionales del artículo 15.
