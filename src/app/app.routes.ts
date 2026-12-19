@@ -1,3 +1,4 @@
+import type { PersonEditorPort } from "./personas/application/public-api/person-editor.port";
 import { institutionalAssistantGuard, workforceViewGuard, workforceAssignmentsGuard, workforceGeofencesGuard, workforceRoutesGuard, workforceMonitoringGuard } from "./auth/permission.guard";
 import { Routes } from "@angular/router";
 import { academicTrainersViewGuard } from "./auth/permission.guard";
@@ -136,19 +137,31 @@ export const routes: Routes = [
         redirectTo: "academico/mi-contexto",
       },
       {
-        path: "academico/formadores/consulta",
-        loadComponent: () =>
-          import("./academico/presentation/pages/academic-formadores-consulta-page.component").then(
-            (module) => module.AcademicFormadoresConsultaPageComponent,
-          ),
-        canActivate: [academicTrainersViewGuard],
-      },
-      {
         path: "academico/formadores",
-        loadComponent: () =>
-          import("./academico/presentation/pages/academic-trainers-page.component").then(
-            (module) => module.AcademicTrainersPageComponent,
-          ),
+        loadChildren: async () => {
+      const [routes, adapter, people, users, form, editor, panel] = await Promise.all([
+        (() =>
+          import("./academico/presentation/docentes/docentes.routes").then(
+            (module) => module.DOCENTES_ROUTES,
+          ))(),
+        import("./academico/infrastructure/docentes/docentes.service"),
+        import("./personas/application/public-api/person-editor.port"),
+        import("./usuarios/application/public-api/access-panel.port"),
+        import("./personas/presentation/forms/person-form"),
+        import("./personas/presentation/organisms/persona-edit-form/persona-edit-form.component"),
+        import("./usuarios/presentation/organisms/user-access-panel/user-access-panel.component"),
+      ]);
+      return routes.map(route => ({
+        ...route,
+        providers: [
+          ...(route.providers ?? []),
+          adapter.DOCENTES_CONTRACT_PROVIDER,
+          { provide: people.PERSON_EDITOR, useValue: form satisfies PersonEditorPort },
+          { provide: people.PERSON_EDITOR_VIEW, useValue: editor.PersonaEditFormComponent },
+          { provide: users.ACCESS_PANEL_VIEW, useValue: panel.UserAccessPanelComponent },
+        ],
+      }));
+    },
         canActivate: [academicTrainersViewGuard],
       },
       {
@@ -157,6 +170,25 @@ export const routes: Routes = [
           import("./academico/presentation/pages/cadet-context-evaluation-page.component").then(
             (module) => module.CadetContextEvaluationPageComponent,
           ),
+      },
+      {
+        path: "academico/materias",
+        canActivate: [academicOrganizationViewGuard],
+        loadChildren: async () => {
+      const [routes, adapter] = await Promise.all([
+        (() =>
+          import("./academico/presentation/materias/materias.routes")
+            .then(m => m.MATERIAS_ROUTES))(),
+        import("./academico/infrastructure/materias/materias.service"),
+      ]);
+      return routes.map(route => ({
+        ...route,
+        providers: [
+          ...(route.providers ?? []),
+          adapter.MATERIAS_CONTRACT_PROVIDER,
+        ],
+      }));
+    },
       },
       {
         path: "academico/importaciones/materias",

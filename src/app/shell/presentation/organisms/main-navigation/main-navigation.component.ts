@@ -8,14 +8,14 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav
-      aria-label="Navegaci├│n principal"
+      aria-label="Navegación principal"
       class="overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-black/5"
     >
       <div class="border-b border-[#a57f2c]/20 px-5 py-5">
         <p
           class="text-xs font-semibold uppercase tracking-[0.18em] text-[#98989a]"
         >
-          Navegaci├│n
+          Navegación
         </p>
       </div>
 
@@ -34,7 +34,7 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
             class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e6d194]/35"
             aria-hidden="true"
           >
-            ÔùÅ
+            ●
           </span>
 
           Inicio
@@ -155,7 +155,7 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
             >
               <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e6d194]/35"
                     aria-hidden="true">E</span>
-              Gesti├│n de Eventos
+              Gestión de Eventos
             </a>
           </div>
         }
@@ -172,7 +172,7 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
             >
               A
             </span>
-            Organizaci├│n Acad├®mica
+            Organización Académica
           </a>
         }
         @if (hasPermission("academico.horarios.ver")) {
@@ -189,7 +189,7 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
             >
               H
             </span>
-            <span>Horarios Acad├®micos</span>
+            <span>Horarios Académicos</span>
           </a>
         }
 
@@ -358,7 +358,7 @@ routerLinkActive="bg-[#611232] text-white shadow-sm"
 
       <div class="border-t border-[#98989a]/20 px-5 py-5">
         <p class="text-xs leading-5 text-[#6b6b6b]">
-          Los m├│dulos se habilitar├ín conforme sean incorporados a la Plataforma
+          Los módulos se habilitarán conforme sean incorporados a la Plataforma
           Integral.
         </p>
       </div>

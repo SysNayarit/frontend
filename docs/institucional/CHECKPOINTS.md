@@ -375,3 +375,74 @@ no autoriza mantener versiones institucionales incompatibles.
 - Corregir las diferencias bajo coordinación de SIGA-C2.
 - Adecuar SIGA-C1 mediante sincronización institucional autorizada.
 - Registrar posteriormente la evidencia de equivalencia funcional.
+
+
+## SIGA-C2-ESPEJO-PUB05-INTEGRACION-001
+
+- 2026-12-19 | SIGA-C2 | CID-SIGA v1.4 | Entrega tecnica SIGA-C1-PUB-05.
+- Bases de integracion 484b0ea21ada90e5e01cf91a0ec8497f008273e4 y 31c91f7a21838a16857d1c383194aa894bbae9a3.
+- Docentes y Materias. Se conserva el piloto historico fuera del CI.
+- PUB-03 adaptado con puertos publicos para edicion de persona y acceso.
+- Composicion diferida en app.routes.ts. Sin ampliar permisos.
+- Retiro exclusivo de las cuatro excepciones obsoletas de PUB-03 (186 a 182).
+- Candidato Angular comprobado en entorno aislado. SHA256 del conjunto 3612819f66fde17ec1e0e2b2a68af19e1038e0846e11f50e496e457986eb57e4.
+- Integracion local. Pendientes validacion autenticada, equivalencia visual y publicacion.
+
+
+## CID-SIGA-ESPEJO-001-P03-UI-001
+
+Fecha UTC: 2026-12-19T20:39:06.196Z
+
+- Contexto administrativo de Materias corregido.
+- Subrutas de Materias contempladas.
+- Textos de navegacion recuperados.
+- Etiqueta de accesibilidad y simbolo de Inicio corregidos.
+- Enlaces y permisos originales conservados.
+- Comprobaciones nuevas P03: 8.
+
+## CID-SIGA-ESPEJO-001-P04-LOGICA-001
+
+Fecha UTC: 2026-12-19T20:39:06.196Z
+
+- Compilador Angular existente utilizado en memoria.
+- Seis plantillas institucionales analizadas.
+- Condiciones de navegacion y permisos verificadas.
+- Comprobaciones nuevas P04: 70.
+- Escenarios de permisos controlados en memoria.
+- Sin navegadores ni acceso a PostgreSQL.
+- Identidad real y equivalencia visual pendientes.
+
+## CID-SIGA-ESPEJO-001-P05-CONSOLIDACION-001
+
+Fecha UTC: 2026-12-19T20:39:06.196Z
+
+Equipo rector: SIGA-C2.
+
+Contrato vigente: CID-SIGA v1.4.
+
+- Integracion local PUB-05 conservada.
+- Contratos publicos de Docentes y Materias conservados.
+- Excepciones Angular conservadas: 182.
+- Cambios anteriores protegidos: 21 archivos.
+- Incorporacion de dos correcciones funcionales Angular.
+- Sin ampliacion de permisos ni nuevas dependencias.
+- Sin migraciones, modificaciones de BD o cambios de roles.
+- Sin intervencion en el equipo SIGA-C1.
+
+### Referencias de preparacion
+
+- Backend base: 484b0ea21ada90e5e01cf91a0ec8497f008273e4
+- Frontend base: 31c91f7a21838a16857d1c383194aa894bbae9a3
+- Integracion Angular previa SHA256: 3612819f66fde17ec1e0e2b2a68af19e1038e0846e11f50e496e457986eb57e4
+- Layout corregido Git blob: 1474492cb1db0e3c578dad37d79fb9a0234d1fe4
+- Menu corregido Git blob: eabd25eb3b71d23eb3af0626db302aee08364544
+
+### Pendientes
+
+- Verificacion autenticada del administrador real.
+- Equivalencia visual entre equipos.
+- Autorizacion y publicacion controlada.
+- Confirmacion del CI de los nuevos commits.
+- Alineacion posterior de SIGA-C1 mediante GitHub.
+
+Estado: preparacion local. Sin publicacion.
