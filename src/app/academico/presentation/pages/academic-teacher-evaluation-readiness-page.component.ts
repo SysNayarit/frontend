@@ -705,6 +705,19 @@ interface AssignmentOptions {
     
 <!-- SIGA_EVA_FILTROS_O10_I04 -->
 
+@if (selectedTrainerContext()) {
+  <div class="flex flex-wrap items-center justify-between gap-3
+              rounded-xl border border-[#611232]/20 bg-[#f7f0f2] p-4">
+    <p class="font-semibold text-[#611232]">
+      Evaluaciones del formador seleccionado
+    </p>
+    <a routerLink="/academico/formadores/consulta"
+       class="text-sm font-semibold underline">
+      Regresar al directorio de docentes
+    </a>
+  </div>
+}
+
 <div class="rounded-xl border bg-gray-50 p-4">
 
   <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -2401,6 +2414,11 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
     { key: "estado", label: "Estado de registro" },
   ] as const;
 
+  // EVA-FINAL-02: selección por identidad, no por coincidencia de nombre.
+  readonly selectedTrainerContext = signal(
+    this.route.snapshot.queryParamMap.get("id_formador") ?? "",
+  );
+
   readonly institutionalFilters = signal({
     materia: "",
     docente: "",
@@ -2442,6 +2460,7 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
 
   clearInstitutionalFilters(): void {
 
+    this.selectedTrainerContext.set("");
     this.institutionalFilters.set({
       materia: "",
       docente: "",
@@ -2503,6 +2522,8 @@ export class AcademicTeacherEvaluationReadinessPageComponent {
     const filters = this.institutionalFilters();
 
     return rows.filter(row =>
+      (!this.selectedTrainerContext() ||
+        row.id_formador === this.selectedTrainerContext()) &&
       this.institutionalFilterFields.every(field =>
         !filters[field.key] ||
         this.institutionalFilterValue(row, field.key) ===
