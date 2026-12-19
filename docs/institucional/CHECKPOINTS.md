@@ -224,3 +224,32 @@ historial oficial de GitHub.
   en workflows, inspectores, pruebas y lineas base.
 - No permitir omision administrativa de controles obligatorios.
 - Siguiente etapa: ARQ-04-R01_PUBLICACION_Y_ACTIVACION_CI.
+
+## CID-SIGA-ARQ-CI-PUBLICACION-20261218-001
+
+- Fecha: 2026-12-18.
+- Equipo integrador: SIGA-C2; responsable: IA-ARQ-C2.
+- Contrato vigente: CID-SIGA v1.3, articulos 15 y 16.
+- Antecedente: CID-SIGA-ARQ-CI-20261218-001.
+- Etapas de referencia: ARQ-04-R03, ARQ-04-R04 y ARQ-04-R05.
+- Alcance: registrar el estado real de la publicacion de ARQ y EF-06, sin cambios funcionales.
+- Backend publicado en main: `cdcd461b50f1fef864a1cd4a1ff9968febfd288d` (13 archivos).
+- Frontend publicado en main: `57c4defe616380be4be71c205e6fb860f1144163` (12 archivos).
+- CID-SIGA v1.3: publicado en ambos repositorios oficiales.
+- G02 de ARQ-04-R05: aprobado, arboles locales limpios y alineacion con GitHub del 100 % en esa comprobacion.
+- Ejecucion GitHub Actions Backend: [50438719185](https://github.com/Gardurom/Backend/actions/runs/50438719185), control `SIGA Architecture Backend`, conclusion success.
+- Ejecucion GitHub Actions Frontend: [50439724036](https://github.com/SysNayarit/frontend/actions/runs/50439724036), control `SIGA Architecture Frontend`, conclusion success.
+- Pasos de proteccion de linea base y PHPUnit Backend; proteccion de linea base, TypeScript y Vitest Frontend: aprobados en sus respectivas ejecuciones.
+- Evidencia local anterior: 8 pruebas PHPUnit y 15 Vitest conservadas; sin repeticion local ni relanzamiento manual de workflows.
+- Lineas base autorizadas conservadas: 764 excepciones Backend y 186 Frontend. No se autoriza su regeneracion automatica.
+- Consulta remota previa a este registro: ambas ramas main sin proteccion activa y sin rulesets registrados.
+- CI ejecutado y aprobado: SI. Bloqueo obligatorio de integracion mediante GitHub: PENDIENTE.
+- ARQ-04: publicacion y ejecucion CI aprobadas; cierre definitivo pendiente de activar y verificar los controles obligatorios sobre main.
+- Hasta la activacion efectiva, aplicar la revision arquitectonica focalizada previa a cada publicacion exigida por el articulo 16.7, sin repetir pruebas aprobadas que no resulten afectadas.
+- EF-06: incremento de codigo fuente de identidad y verificacion de dispositivos publicado; instalacion de la interfaz migratoria del verificador, activacion operativa y validaciones pendientes no acreditadas por esta publicacion.
+- Sin nuevas migraciones, cambios de base de datos, instalaciones locales, modificaciones de permisos ni activacion de rastreo durante este registro.
+- Publicacion autorizada exclusivamente de este checkpoint, conservando los anteriores y las asignaciones C1/C2.
+- Este registro es documental: no cambia el contrato ni activa reglas de GitHub; los workflows normales pueden ejecutarse para los nuevos commits documentales.
+- Sincronizacion posterior: un incremento documental por repositorio; conciliar con fast-forward autorizado antes de iniciar la siguiente tarea, conforme al articulo 11.
+- Siguiente: cierre de la proteccion obligatoria de CI cuando exista acceso administrativo suficiente; continuacion de EF-06 bajo los acuerdos vigentes y previa alineacion.
+
