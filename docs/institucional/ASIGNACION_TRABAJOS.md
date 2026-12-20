@@ -154,12 +154,12 @@ Este registro se actualizará con asignaciones reales.
 
 | ID | Equipo | Módulo | Responsable IA | Estado | Commit |
 |---|---|---|---|---|---|
-| PENDIENTE | SIGA-C1 | Organización académica | Por registrar | PENDIENTE | - |
-| PENDIENTE | SIGA-C1 | Evaluación docente | Por registrar | PENDIENTE | - |
-| PENDIENTE | SIGA-C2 | Credencialización y QR | Por registrar | PENDIENTE | - |
-| PENDIENTE | SIGA-C2 | Asistente institucional | Por registrar | PENDIENTE | - |
-| ARQ-01 | SIGA-C2 | Arquitectura institucional transversal | IA-ARQ-C2 | PENDIENTE_PUBLICACION | - |
-| ARQ-03 | SIGA-C2 | Controles arquitectonicos Angular | IA-ARQ-C2 | PENDIENTE_PUBLICACION | - |
+| ACAD-ORG-001 | SIGA-C1 | Organización académica | COORDINACION-ACADEMICA-C1 | ASIGNADA | - |
+| ACAD-EVA-001 | SIGA-C1 | Evaluación docente | COORDINACION-ACADEMICA-C1 | ASIGNADA | - |
+| CRED-QR-001 | SIGA-C2 | Credencialización y QR | COORDINACION-CRED-C2 | ASIGNADA | - |
+| ASIST-001 | SIGA-C2 | Asistente institucional | COORDINACION-ASIST-C2 | ASIGNADA | - |
+| ARQ-01 | SIGA-C2 | Arquitectura institucional transversal | IA-ARQ-C2 | PUBLICADA | 57c4defe616380be4be71c205e6fb860f1144163 |
+| ARQ-03 | SIGA-C2 | Controles arquitectonicos Angular | IA-ARQ-C2 | PUBLICADA | 57c4defe616380be4be71c205e6fb860f1144163 |
 
 Las filas anteriores describen áreas de responsabilidad;
 no constituyen asignaciones activas.
@@ -234,3 +234,30 @@ No se le instalará obligatoriamente el Guardián.
 
 La aceptación de sus avances requerirá revisión
 de compatibilidad, validación y checkpoint.
+
+
+## 12. CID-SIGA-CONSOLIDACION-001-P03
+
+Fecha de formalización 2026-12-20.
+
+El documento PLAN_MAESTRO_CONSOLIDACION.md contiene
+las responsabilidades, dependencias y criterios de cierre.
+
+SIGA-C2 mantiene la rectoría institucional exclusiva
+conforme al artículo 17 del CID-SIGA v1.4.
+
+SIGA-C1 conserva el desarrollo de sus módulos académicos
+y la obligación de mantener equivalencia con la estructura principal.
+
+Los identificadores de coordinación registrados en esta etapa
+representan responsabilidades institucionales por equipo.
+No crean cuentas, identidades de IA ni privilegios técnicos.
+
+Las tareas ASIGNADA no se consideran funcionalmente concluidas.
+
+Las publicaciones históricas de arquitectura se concilian
+con los commits existentes en la historia oficial.
+
+Las ramas de Manuel permanecen independientes.
+
+La evidencia técnica no recuperada de P02 sigue pendiente.

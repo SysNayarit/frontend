@@ -446,3 +446,39 @@ Contrato vigente: CID-SIGA v1.4.
 - Alineacion posterior de SIGA-C1 mediante GitHub.
 
 Estado: preparacion local. Sin publicacion.
+
+
+## CID-SIGA-CONSOLIDACION-001-P03-RESPONSABILIDADES-001
+
+- Fecha: 2026-12-20
+- Equipo rector: SIGA-C2.
+- Contrato: CID-SIGA v1.4.
+- Etapa: CID-SIGA-CONSOLIDACION-001-P03-R02.
+- Alcance: responsabilidades y plan maestro institucional.
+- Dependencia: inventario P01 conservado.
+- Evidencia original P02: no recuperada.
+- Conciliación documental sustitutiva: autorizada por el titular.
+- Hallazgos de origen: 29.
+- Migraciones pendientes de conciliación: 8.
+- Excepciones arquitectónicas de origen: 946.
+- Responsabilidades SIGA-C2: 17.
+- Responsabilidades SIGA-C1: 14.
+- Plan maestro: PLAN_MAESTRO_CONSOLIDACION.md.
+- SHA256 plan maestro: 613D6852D2876F5AFCDA43B4809E7290545D79F883AB8B060ADF5A212D6F59A8
+- Referencia Backend: 0e08cee3e369a6e030a5531fd3f3287032362c0d
+- Referencia Frontend: c70e0d7cda32c4e35ff97bbe4a8df267e3ce1c80
+- Pruebas anteriores repetidas: 0.
+- Consultas PostgreSQL ejecutadas: 0.
+- Código funcional modificado: no.
+- Contrato modificado: no.
+- Permisos, usuarios y roles modificados: no.
+- Migraciones ejecutadas: no.
+- Publicación: pendiente de P04.
+- Protección obligatoria de main: pendiente de acreditación.
+- Equivalencia funcional y visual: pendiente.
+- EF-06-P11-R02: pausado.
+- Cierre global: pendiente.
+
+Las comprobaciones técnicas cuya evidencia original no se encuentra
+disponible deberán conciliarse individualmente, sin declarar resultados
+no demostrados ni repetir comprobaciones que conserven evidencia válida.
