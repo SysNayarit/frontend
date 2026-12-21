@@ -1,5 +1,6 @@
-import { AspirantesXlsxLocalPageComponent } from "../../../aspirantes/aspirantes-xlsx-local-page.component";
-import { AuthContextService } from "../../../auth/auth-context.service";
+import { NgComponentOutlet } from "@angular/common";
+import { ASPIRANTES_WORKSPACE_VIEW } from "../../../aspirantes/application/public-api/aspirantes-workspace.port";
+import { AUTHENTICATION_CONTRACT } from "../../../auth/application/public-api/access-contracts";
 import { AcademicOrganizationNavigationComponent } from "../components/academic-organization-navigation.component";
 import { AcademicIndividualCadetComponent } from "../components/academic-individual-cadet.component";
 import { AcademicCadetDirectoryComponent } from "../components/academic-cadet-directory.component";
@@ -163,7 +164,7 @@ interface SigaPersonasExcelPreview {
   confirmacion_habilitada: boolean;
 }
 @Component({
-  imports: [AcademicOrganizationNavigationComponent, AcademicIndividualCadetComponent, AcademicCadetDirectoryComponent, AspirantesXlsxLocalPageComponent],
+  imports: [AcademicOrganizationNavigationComponent, AcademicIndividualCadetComponent, AcademicCadetDirectoryComponent, NgComponentOutlet],
   selector: "app-academic-organization-page",
   standalone: true,
   template: `
@@ -194,7 +195,7 @@ interface SigaPersonasExcelPreview {
       }
 
       @if (!cadetPageMode && authContext.hasPermission("aspirantes.inspeccionar_excel")) {
-        <app-aspirantes-xlsx-local-page />
+        <ng-container *ngComponentOutlet="aspirantesWorkspaceView" />
       }
 
       @if (cadetPageMode) {
@@ -598,7 +599,8 @@ export class AcademicOrganizationPageComponent implements OnInit {
 
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  readonly authContext = inject(AuthContextService);
+  readonly authContext = inject(AUTHENTICATION_CONTRACT);
+  readonly aspirantesWorkspaceView = inject(ASPIRANTES_WORKSPACE_VIEW, { optional: true });
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);

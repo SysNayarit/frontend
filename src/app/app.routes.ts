@@ -42,7 +42,17 @@ export const routes: Routes = [
     children: [
       {
         path: "aspirantes",
-        loadComponent: () => import("./aspirantes/aspirantes-xlsx-local-page.component").then(m => m.AspirantesXlsxLocalPageComponent),
+        loadChildren: async () => {
+          const [view, adapter] = await Promise.all([
+            import("./aspirantes/presentation/pages/aspirantes-xlsx-local-page.component"),
+            import("./aspirantes/infrastructure/aspirantes-api.providers"),
+          ]);
+          return [{
+            path: "",
+            component: view.AspirantesXlsxLocalPageComponent,
+            providers: [...adapter.ASPIRANTES_API_PROVIDERS],
+          }] satisfies Routes;
+        },
         canActivate: [aspirantesInspectionGuard],
       },
       {
@@ -231,10 +241,22 @@ export const routes: Routes = [
       },
       {
         path: "academico/organizacion",
-        loadComponent: () =>
-          import("./academico/presentation/pages/academic-organization-page.component").then(
-            (module) => module.AcademicOrganizationPageComponent,
-          ),
+        loadChildren: async () => {
+          const [page, workspace, view, adapter] = await Promise.all([
+            import("./academico/presentation/pages/academic-organization-page.component"),
+            import("./aspirantes/application/public-api/aspirantes-workspace.port"),
+            import("./aspirantes/presentation/pages/aspirantes-xlsx-local-page.component"),
+            import("./aspirantes/infrastructure/aspirantes-api.providers"),
+          ]);
+          return [{
+            path: "",
+            component: page.AcademicOrganizationPageComponent,
+            providers: [
+              ...adapter.ASPIRANTES_API_PROVIDERS,
+              { provide: workspace.ASPIRANTES_WORKSPACE_VIEW, useValue: view.AspirantesXlsxLocalPageComponent },
+            ],
+          }] satisfies Routes;
+        },
         canActivate: [academicOrganizationViewGuard],
       },
       {

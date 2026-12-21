@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom, timeout } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom, timeout, type Observable } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AspirantesAceptadosComponent } from './aspirantes-aceptados.component';
+import { ASPIRANTES_RECEPCION } from '../../application/aspirantes-recepcion.port';
 
 interface ResumenAceptacion {personas:number;personas_nuevas:number;personas_vinculadas:number;participaciones:number;contactos:number;contactos_actualizados:number;contactos_conservados:number;documentos:number;filas:number;}
 interface Historial {proceso:string;fecha:string;filas:number;}
@@ -25,7 +26,6 @@ interface Entrega {
   revision?:RevisionEntrega; id?: string; proceso?: string; esperados?: number; recibidos?: number; codigos?: string[];
   es_aceptacion: boolean; limite_http_pdf: number; registrada: boolean; puede_aceptar:boolean; resumen_aceptacion: ResumenAceptacion|null;
 }
-const BASE='/api/aspirantes/recepcion-lotes';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export function validarRecepcion(v: unknown): Entrega {
   if (typeof v!=='object'||v===null||Array.isArray(v)) throw new Error('RESPUESTA_INVALIDA');
@@ -156,7 +156,7 @@ export function validarRecepcion(v: unknown): Entrega {
 </section>`})
 export class AspirantesRecepcionLotesComponent {
   readonly proceso=input.required<string>();
-  private readonly http=inject(HttpClient); private readonly destroy=inject(DestroyRef);
+  private readonly api=inject(ASPIRANTES_RECEPCION); private readonly destroy=inject(DestroyRef);
   readonly historial=signal<Historial[]|null>(null);
   readonly recuperacionPendiente=signal(false);
   readonly estado=signal<Entrega|null>(null); readonly ocupado=signal(false); readonly mensaje=signal('');
@@ -167,9 +167,9 @@ export class AspirantesRecepcionLotesComponent {
       && s.proceso===this.proceso();
   }
 
-  private async get():Promise<Entrega>{return validarRecepcion(await firstValueFrom(this.http.get<unknown>(BASE).pipe(timeout(15000),takeUntilDestroyed(this.destroy))));}
-  private async csrf():Promise<void>{await firstValueFrom(this.http.get<void>('/sanctum/csrf-cookie').pipe(timeout(15000),takeUntilDestroyed(this.destroy)));}
-  private async post(url:string,body:FormData|null):Promise<Entrega>{return validarRecepcion(await firstValueFrom(this.http.post<unknown>(url,body).pipe(timeout(180000),takeUntilDestroyed(this.destroy))));}
+  private async get():Promise<Entrega>{return validarRecepcion(await firstValueFrom(this.api.consultar().pipe(timeout(15000),takeUntilDestroyed(this.destroy))));}
+  private async csrf():Promise<void>{await firstValueFrom(this.api.csrf().pipe(timeout(15000),takeUntilDestroyed(this.destroy)));}
+  private async respuesta(request:Observable<unknown>):Promise<Entrega>{return validarRecepcion(await firstValueFrom(request.pipe(timeout(180000),takeUntilDestroyed(this.destroy))));}
   private bloquearRecuperacionExtraordinaria():void {
     this.estado.set(null);
     this.recuperacionPendiente.set(false);
@@ -197,17 +197,17 @@ export class AspirantesRecepcionLotesComponent {
   iniciar(input:HTMLInputElement,anterior:string):Promise<void>{return this.tarea(async()=>{
     const f=input.files?.[0];if(!f||!f.name.toLowerCase().endsWith('.xlsx')||f.size<1||f.size>5*1024*1024){this.mensaje.set('Selecciona un XLSX de hasta 5 MiB.');return;}
     const s=this.estado();if(s?.estado!=='SIN_ENTREGA'||!UUID.test(this.proceso())||(anterior!==''&&!s.revisiones?.some(a=>a.id===anterior&&a.proceso===this.proceso())))return;
-    await this.csrf();const d=new FormData();d.append('archivo',f,'archivo.xlsx');const url=`${BASE}/procesos/${this.proceso()}`+(anterior?`/revision/${anterior}`:'');this.estado.set(await this.post(url,d));input.value='';
+    await this.csrf();const d=new FormData();d.append('archivo',f,'archivo.xlsx');this.estado.set(await this.respuesta(this.api.iniciar(this.proceso(),anterior,d)));input.value='';
   });}
   enviar(input:HTMLInputElement):Promise<void>{return this.tarea(async()=>{
     const s=this.estado();const fs=Array.from(input.files??[]);if(!s?.id||!this.operable(s)||s.estado!=='RECIBIENDO'||!fs.length||fs.length>1000){this.mensaje.set('Selecciona los PDF de la entrega.');return;}
     if(fs.some(f=>!/^([A-Z0-9]{1,100})\.pdf$/.test(f.name)||f.size<1||f.size>Math.min(10*1024*1024,s.limite_http_pdf))){this.mensaje.set('Hay nombres o tamaños de PDF no permitidos.');return;}
-    await this.csrf();for(const f of fs){const d=new FormData();d.append('archivo',f,f.name);this.estado.set(await this.post(`${BASE}/${s.id}/pdf`,d));}input.value='';this.mensaje.set('Lote recibido.');
+    await this.csrf();for(const f of fs){const d=new FormData();d.append('archivo',f,f.name);this.estado.set(await this.respuesta(this.api.enviarPdf(s.id,d)));}input.value='';this.mensaje.set('Lote recibido.');
   });}
-  cerrar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!this.operable(s)||s.estado!=='RECIBIENDO'||s.esperados!==s.recibidos||!s.esperados)return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/cerrar`,null));});}
+  cerrar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!this.operable(s)||s.estado!=='RECIBIENDO'||s.esperados!==s.recibidos||!s.esperados)return;await this.csrf();this.estado.set(await this.respuesta(this.api.operar(s.id,'cerrar')));});}
   revisar():Promise<void>{return this.tarea(async()=>{
     const s=this.estado();if(!s?.id||s.es_aceptacion||s.estado!=='PENDIENTE_CONCILIACION'||!this.operable(s))return;
-    const v=validarRecepcion(await firstValueFrom(this.http.get<unknown>(BASE,{params:{revision:s.id}}).pipe(timeout(60000),takeUntilDestroyed(this.destroy))));
+    const v=validarRecepcion(await firstValueFrom(this.api.revision(s.id).pipe(timeout(60000),takeUntilDestroyed(this.destroy))));
     if(v.id!==s.id||v.proceso!==s.proceso||!v.revision)throw new Error('RESPUESTA_INVALIDA');this.estado.set(v);
   });}
   descripcion(c:readonly string[]):string {
@@ -228,10 +228,10 @@ export class AspirantesRecepcionLotesComponent {
     const url=URL.createObjectURL(new Blob([lineas.join('\r\n')],{type:'text/plain;charset=utf-8'}));
     try{const a=document.createElement('a');a.href=url;a.download='observaciones-recepcion.txt';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
   }
-  persistir():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||s.estado!=='PENDIENTE_CONCILIACION'||!this.operable(s)||!s.revision||s.revision.estado==='REENVIO_ACEPTADO')return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/persistir`,null));});}
-  aceptar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||!s.puede_aceptar||s.revision?.estado!=='FAVORABLE'||!this.operable(s)||!confirm('¿Autorizar la aceptación integral de los aspirantes de esta entrega? SIGA volverá a verificar la entrega antes de registrar.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/aceptar`,null));});}
-  archivar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.es_aceptacion||!confirm('¿Recibir una nueva entrega? Los documentos y registros de la entrega aceptada se conservarán.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/archivar`,null));this.historial.set(null);});}
-  consultarHistorial():Promise<void>{return this.tarea(async()=>{const v=await firstValueFrom(this.http.get<unknown>(`${BASE}/historial`).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(typeof v!=='object'||v===null||!('entregas' in v)||!Array.isArray(v.entregas)||v.entregas.length>20)throw new Error('RESPUESTA_INVALIDA');const h:Historial[]=v.entregas.map((x:unknown)=>{if(typeof x!=='object'||x===null)throw new Error('RESPUESTA_INVALIDA');const a=x as Record<string,unknown>;if(typeof a['proceso']!=='string'||a['proceso'].length>200||typeof a['fecha']!=='string'||a['fecha'].length>80||typeof a['filas']!=='number'||!Number.isInteger(a['filas'])||a['filas']<1||a['filas']>1000)throw new Error('RESPUESTA_INVALIDA');return {proceso:a['proceso'],fecha:a['fecha'],filas:a['filas']};});this.historial.set(h);});}
-  rechazar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||(s.estado!=='RECHAZO_PENDIENTE'&&!this.operable(s))||(s.estado!=='RECHAZO_PENDIENTE'&&s.revision?.estado!=='OBSERVADA'&&s.revision?.estado!=='REENVIO_ACEPTADO'))return;if(!confirm('¿Concluir el rechazo? Se eliminarán los documentos temporales y se conservará únicamente la trazabilidad mínima.'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/rechazar`,null));this.mensaje.set('Rechazo concluido. Selecciona la entrega rechazada para recibir una revisión corregida.');});}
-  descartar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||!confirm('¿Descartar los archivos temporales de esta entrega?'))return;await this.csrf();this.estado.set(await this.post(`${BASE}/${s.id}/descartar`,null));});}
+  persistir():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||s.estado!=='PENDIENTE_CONCILIACION'||!this.operable(s)||!s.revision||s.revision.estado==='REENVIO_ACEPTADO')return;await this.csrf();this.estado.set(await this.respuesta(this.api.operar(s.id,'persistir')));});}
+  aceptar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||!s.puede_aceptar||s.revision?.estado!=='FAVORABLE'||!this.operable(s)||!confirm('¿Autorizar la aceptación integral de los aspirantes de esta entrega? SIGA volverá a verificar la entrega antes de registrar.'))return;await this.csrf();this.estado.set(await this.respuesta(this.api.operar(s.id,'aceptar')));});}
+  archivar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.es_aceptacion||!confirm('¿Recibir una nueva entrega? Los documentos y registros de la entrega aceptada se conservarán.'))return;await this.csrf();this.estado.set(await this.respuesta(this.api.operar(s.id,'archivar')));this.historial.set(null);});}
+  consultarHistorial():Promise<void>{return this.tarea(async()=>{const v=await firstValueFrom(this.api.historial().pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(typeof v!=='object'||v===null||!('entregas' in v)||!Array.isArray(v.entregas)||v.entregas.length>20)throw new Error('RESPUESTA_INVALIDA');const h:Historial[]=v.entregas.map((x:unknown)=>{if(typeof x!=='object'||x===null)throw new Error('RESPUESTA_INVALIDA');const a=x as Record<string,unknown>;if(typeof a['proceso']!=='string'||a['proceso'].length>200||typeof a['fecha']!=='string'||a['fecha'].length>80||typeof a['filas']!=='number'||!Number.isInteger(a['filas'])||a['filas']<1||a['filas']>1000)throw new Error('RESPUESTA_INVALIDA');return {proceso:a['proceso'],fecha:a['fecha'],filas:a['filas']};});this.historial.set(h);});}
+  rechazar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||!s.registrada||s.es_aceptacion||(s.estado!=='RECHAZO_PENDIENTE'&&!this.operable(s))||(s.estado!=='RECHAZO_PENDIENTE'&&s.revision?.estado!=='OBSERVADA'&&s.revision?.estado!=='REENVIO_ACEPTADO'))return;if(!confirm('¿Concluir el rechazo? Se eliminarán los documentos temporales y se conservará únicamente la trazabilidad mínima.'))return;await this.csrf();this.estado.set(await this.respuesta(this.api.operar(s.id,'rechazar')));this.mensaje.set('Rechazo concluido. Selecciona la entrega rechazada para recibir una revisión corregida.');});}
+  descartar():Promise<void>{return this.tarea(async()=>{const s=this.estado();if(!s?.id||s.registrada||!confirm('¿Descartar los archivos temporales de esta entrega?'))return;await this.csrf();this.estado.set(await this.respuesta(this.api.operar(s.id,'descartar')));});}
 }

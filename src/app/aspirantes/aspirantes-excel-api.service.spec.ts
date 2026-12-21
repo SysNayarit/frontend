@@ -2,7 +2,8 @@ import { provideHttpClient, HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AspirantesExcelApiService, validarRespuestaExcel } from './aspirantes-excel-api.service';
+import { AspirantesExcelApiService } from './infrastructure/aspirantes-excel-api.service';
+import { validarRespuestaExcel } from './application/aspirantes-excel.port';
 
 const valido = { tipo: 'INSPECCION_PRELIMINAR_EXCEL', estado: 'SIN_OBSERVACIONES_PRELIMINARES', es_aceptacion: false,
   resumen: { filas_excel: 1, observaciones_excel: 0, observaciones_mostradas: 0 }, hay_mas_observaciones: false, observaciones: [] };

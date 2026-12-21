@@ -1,10 +1,10 @@
-import { AspirantesRecepcionLotesComponent } from "./aspirantes-recepcion-lotes.component";
-import { AuthContextService } from "../auth/auth-context.service";
+import { AspirantesRecepcionLotesComponent } from "../components/aspirantes-recepcion-lotes.component";
+import { AUTHENTICATION_CONTRACT } from "../../../auth/application/public-api/access-contracts";
 import { ChangeDetectionStrategy, Component, inject, signal, DestroyRef } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { AspirantesExcelApiService, type ResultadoServidor, type ProcesoPrueba } from "./aspirantes-excel-api.service";
-import { inspeccionarExcelLocal, type ResultadoXlsxLocal } from "./aspirantes-xlsx-local-reader";
+import { ASPIRANTES_EXCEL, type ResultadoServidor, type ProcesoPrueba } from "../../application/aspirantes-excel.port";
+import { inspeccionarExcelLocal, type ResultadoXlsxLocal } from "../../application/aspirantes-xlsx-local-reader";
 
 /**
  * SIGA C79-07-02B-15E: inspección local y solicitud explícita al servidor.
@@ -223,9 +223,9 @@ import { inspeccionarExcelLocal, type ResultadoXlsxLocal } from "./aspirantes-xl
   `,
 })
 export class AspirantesXlsxLocalPageComponent {
-  readonly authContext = inject(AuthContextService);
+  readonly authContext = inject(AUTHENTICATION_CONTRACT);
   private archivo: File | null = null;
-  private readonly api = inject(AspirantesExcelApiService);
+  private readonly api = inject(ASPIRANTES_EXCEL);
   private readonly destroyRef = inject(DestroyRef);
   readonly seleccionado = signal(false);
   readonly procesando = signal(false);

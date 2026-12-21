@@ -1,15 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-interface Persona { id_persona:string; num_expediente:string; nombres:string; apellido_paterno:string; apellido_materno:string|null; }
-interface Participacion { id_participacion:string; folio_reclutamiento:string; proceso:string; estado_administrativo:string; fecha_aceptacion:string; }
-interface Contacto { tipo_contacto:string; valor_capturado:string; vigente_desde:string; vigente_hasta:string|null; estado_verificacion:string; }
-interface Documento { id_participacion:string; id_documento:string; folio_normalizado:string; }
-interface Ficha { persona:Persona; participaciones:Participacion[]; contactos:Contacto[]; documentos:Documento[]; puede_consultar:boolean; puede_descargar:boolean; }
-interface Capacidades { consulta:boolean; documentos:boolean; descarga:boolean; }
-const BASE='/api/aspirantes/aceptados';
+import { ASPIRANTES_ACEPTADOS, type Persona, type Contacto, type Documento, type Ficha, type Capacidades } from '../../application/aspirantes-aceptados.port';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const FOLIO=/^[A-Z0-9]{1,100}$/;
 
@@ -68,12 +62,12 @@ const FOLIO=/^[A-Z0-9]{1,100}$/;
 }
 `})
 export class AspirantesAceptadosComponent {
-  private readonly http=inject(HttpClient); private readonly destroy=inject(DestroyRef);
+  private readonly api=inject(ASPIRANTES_ACEPTADOS); private readonly destroy=inject(DestroyRef);
   readonly cap=signal<Capacidades|null>(null); readonly resultados=signal<Persona[]|null>(null);
   readonly ficha=signal<Ficha|null>(null); readonly hayMas=signal(false); readonly ocupado=signal(false); readonly mensaje=signal('');
   readonly pdf=signal<{url:string;nombre:string}|null>(null);
   constructor(){ this.destroy.onDestroy(()=>this.cerrarPdf()); void this.cargarCapacidades(); }
-  private async cargarCapacidades():Promise<void>{try{const c=await firstValueFrom(this.http.get<Capacidades>(`${BASE}/capacidades`).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(c?.consulta===true)this.cap.set(c);}catch{this.cap.set(null);}}
+  private async cargarCapacidades():Promise<void>{try{const c=await firstValueFrom(this.api.capacidades().pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(c?.consulta===true)this.cap.set(c);}catch{this.cap.set(null);}}
   nombre(p:Persona):string{return [p.nombres,p.apellido_paterno,p.apellido_materno].filter(Boolean).join(' ');}
   etiqueta(tipo:string):string{return ({TELEFONO_LOCAL:'Teléfono local',TELEFONO_CELULAR:'Celular',CORREO_PERSONAL:'Correo personal',TELEFONO_ALTERNO:'Teléfono alternativo'} as Record<string,string>)[tipo]??tipo;}
   documentos(id:string):Documento[]{return this.ficha()?.documentos.filter(d=>d.id_participacion===id)??[];}
@@ -83,7 +77,7 @@ export class AspirantesAceptadosComponent {
   cerrarFicha():void{this.cerrarPdf();this.ficha.set(null);}
   limpiar():void{this.cerrarFicha();this.resultados.set(null);this.hayMas.set(false);this.mensaje.set('');}
   private async tarea(fn:()=>Promise<void>):Promise<void>{if(this.ocupado()||!this.cap()?.consulta)return;this.ocupado.set(true);this.mensaje.set('');try{await fn();}catch(e){if(!this.destroy.destroyed){this.mensaje.set(e instanceof HttpErrorResponse&&e.status===403?'No tienes autorización para esta operación.':e instanceof HttpErrorResponse&&e.status===404?'Registro o documento no disponible.':'No fue posible completar la consulta.');if(e instanceof HttpErrorResponse&&(e.status===401||e.status===403)){this.cerrarFicha();this.resultados.set(null);}}}finally{this.ocupado.set(false);}}
-  buscar(texto:string):Promise<void>{return this.tarea(async()=>{this.limpiar();const consulta=texto.trim();if(consulta.length<2||consulta.length>100){this.mensaje.set('Escribe entre 2 y 100 caracteres.');return;}await firstValueFrom(this.http.get<void>('/sanctum/csrf-cookie').pipe(timeout(15000),takeUntilDestroyed(this.destroy)));const r=await firstValueFrom(this.http.post<{resultados:Persona[];hay_mas:boolean}>(`${BASE}/buscar`,{consulta}).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(!Array.isArray(r.resultados)||r.resultados.length>50||!r.resultados.every(p=>UUID.test(p.id_persona)))throw new Error('RESPUESTA_INVALIDA');this.resultados.set(r.resultados);this.hayMas.set(r.hay_mas===true);});}
-  abrir(id:string):Promise<void>{return this.tarea(async()=>{this.cerrarFicha();if(!UUID.test(id))throw new Error('ID');const f=await firstValueFrom(this.http.get<Ficha>(`${BASE}/${id}`).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(f.persona?.id_persona!==id||!Array.isArray(f.participaciones)||!Array.isArray(f.contactos)||!Array.isArray(f.documentos)||!f.documentos.every(d=>UUID.test(d.id_documento)&&FOLIO.test(d.folio_normalizado)))throw new Error('RESPUESTA_INVALIDA');this.ficha.set(f);});}
-  archivo(d:Documento,descargar:boolean):Promise<void>{return this.tarea(async()=>{this.cerrarPdf();const f=this.ficha();if(!f||!f.documentos.some(x=>x.id_documento===d.id_documento)||!UUID.test(d.id_documento)||!FOLIO.test(d.folio_normalizado)||(descargar?!f.puede_descargar:!f.puede_consultar))throw new Error('ID');const blob=await firstValueFrom(this.http.get(`${BASE}/documentos/${d.id_documento}/${descargar?'descargar':'consultar'}`,{responseType:'blob'}).pipe(timeout(30000),takeUntilDestroyed(this.destroy)));if(blob.type!=='application/pdf'||blob.size<1||blob.size>10*1024*1024)throw new Error('PDF');const url=URL.createObjectURL(blob);const nombre=d.folio_normalizado+'.pdf';if(descargar){const a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}}else{this.pdf.set({url,nombre});}});}
+  buscar(texto:string):Promise<void>{return this.tarea(async()=>{this.limpiar();const consulta=texto.trim();if(consulta.length<2||consulta.length>100){this.mensaje.set('Escribe entre 2 y 100 caracteres.');return;}await firstValueFrom(this.api.csrf().pipe(timeout(15000),takeUntilDestroyed(this.destroy)));const r=await firstValueFrom(this.api.buscar(consulta).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(!Array.isArray(r.resultados)||r.resultados.length>50||!r.resultados.every(p=>UUID.test(p.id_persona)))throw new Error('RESPUESTA_INVALIDA');this.resultados.set(r.resultados);this.hayMas.set(r.hay_mas===true);});}
+  abrir(id:string):Promise<void>{return this.tarea(async()=>{this.cerrarFicha();if(!UUID.test(id))throw new Error('ID');const f=await firstValueFrom(this.api.ficha(id).pipe(timeout(15000),takeUntilDestroyed(this.destroy)));if(f.persona?.id_persona!==id||!Array.isArray(f.participaciones)||!Array.isArray(f.contactos)||!Array.isArray(f.documentos)||!f.documentos.every(d=>UUID.test(d.id_documento)&&FOLIO.test(d.folio_normalizado)))throw new Error('RESPUESTA_INVALIDA');this.ficha.set(f);});}
+  archivo(d:Documento,descargar:boolean):Promise<void>{return this.tarea(async()=>{this.cerrarPdf();const f=this.ficha();if(!f||!f.documentos.some(x=>x.id_documento===d.id_documento)||!UUID.test(d.id_documento)||!FOLIO.test(d.folio_normalizado)||(descargar?!f.puede_descargar:!f.puede_consultar))throw new Error('ID');const blob=await firstValueFrom(this.api.documento(d.id_documento,descargar).pipe(timeout(30000),takeUntilDestroyed(this.destroy)));if(blob.type!=='application/pdf'||blob.size<1||blob.size>10*1024*1024)throw new Error('PDF');const url=URL.createObjectURL(blob);const nombre=d.folio_normalizado+'.pdf';if(descargar){const a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}}else{this.pdf.set({url,nombre});}});}
 }

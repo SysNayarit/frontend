@@ -15,6 +15,10 @@ import {
 import { firstValueFrom, Observable, of } from "rxjs";
 
 import { routes } from "../app.routes";
+import { provideInstitutionalAccess } from "../auth/infrastructure/public-access.providers";
+import { ASPIRANTES_API_PROVIDERS } from "./infrastructure/aspirantes-api.providers";
+import { ASPIRANTES_WORKSPACE_VIEW } from "./application/public-api/aspirantes-workspace.port";
+import { AspirantesXlsxLocalPageComponent } from "./presentation/pages/aspirantes-xlsx-local-page.component";
 import { authGuard } from "../auth/auth.guard";
 import { AuthContextService } from "../auth/auth-context.service";
 import { AuthService } from "../auth/auth.service";
@@ -64,6 +68,9 @@ describe("Aspirantes dentro de Organizacion Academica", () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        ...provideInstitutionalAccess(),
+        ...ASPIRANTES_API_PROVIDERS,
+        { provide: ASPIRANTES_WORKSPACE_VIEW, useValue: AspirantesXlsxLocalPageComponent },
         {
           provide: AuthService,
           useValue: {},
@@ -150,11 +157,12 @@ describe("Aspirantes dentro de Organizacion Academica", () => {
       ),
     ).toBeNull();
 
+    expect(fixture.componentInstance.cadetPageMode).toBe(false);
     expect(
       fixture.nativeElement.querySelector(
         '[data-testid="siga-cadet-excel-import"]',
       ),
-    ).not.toBeNull();
+    ).toBeNull();
   });
 
   it("retira Aspirantes cuando deja de existir el permiso efectivo", () => {
@@ -176,7 +184,7 @@ describe("Aspirantes dentro de Organizacion Academica", () => {
     ).toBeNull();
   });
 
-  it("conserva las rutas y guardas institucionales existentes", () => {
+  it("conserva las rutas y guardas institucionales existentes", async () => {
     const shell = routes.find(
       route => route.path === "" &&
         Array.isArray(route.children),
@@ -192,14 +200,42 @@ describe("Aspirantes dentro de Organizacion Academica", () => {
       route => route.path === "aspirantes",
     );
 
+    const cadets = shell?.children?.find(
+      route => route.path === "academico/organizacion/cadetes",
+    );
+    expect(cadets?.data).toEqual({ cadetPage: true });
+    expect(cadets?.canActivate).toEqual([academicOrganizationViewGuard]);
+    expect(await cadets?.loadComponent?.()).toBe(AcademicOrganizationPageComponent);
+
     expect(organization?.canActivate)
       .toEqual([academicOrganizationViewGuard]);
 
     expect(admission?.canActivate)
       .toEqual([aspirantesInspectionGuard]);
 
-    expect(organization?.loadComponent).toBeDefined();
-    expect(admission?.loadComponent).toBeDefined();
+    expect(organization?.loadChildren).toBeDefined();
+    expect(admission?.loadChildren).toBeDefined();
+    const organizationChildren = await organization?.loadChildren?.();
+    const admissionChildren = await admission?.loadChildren?.();
+    expect(Array.isArray(organizationChildren)).toBe(true);
+    expect(Array.isArray(admissionChildren)).toBe(true);
+    if (!Array.isArray(organizationChildren) || !Array.isArray(admissionChildren)) {
+      throw new Error("Composicion de rutas no disponible");
+    }
+    expect(organizationChildren[0]?.path).toBe("");
+    expect(organizationChildren[0]?.component).toBe(AcademicOrganizationPageComponent);
+    expect(organizationChildren[0]?.providers).toContainEqual({
+      provide: ASPIRANTES_WORKSPACE_VIEW,
+      useValue: AspirantesXlsxLocalPageComponent,
+    });
+    expect(organizationChildren[0]?.providers).toEqual(
+      expect.arrayContaining(ASPIRANTES_API_PROVIDERS),
+    );
+    expect(admissionChildren[0]?.path).toBe("");
+    expect(admissionChildren[0]?.component).toBe(AspirantesXlsxLocalPageComponent);
+    expect(admissionChildren[0]?.providers).toEqual(
+      expect.arrayContaining(ASPIRANTES_API_PROVIDERS),
+    );
   });
 
   it("no duplica Aspirantes en el menu principal academico", () => {

@@ -19,7 +19,8 @@ import {
 import {
   AspirantesRecepcionLotesComponent,
   validarRecepcion,
-} from './aspirantes-recepcion-lotes.component';
+} from './presentation/components/aspirantes-recepcion-lotes.component';
+import { ASPIRANTES_API_PROVIDERS } from './infrastructure/aspirantes-api.providers';
 
 const proceso = '22222222-2222-4222-8222-222222222222';
 const intento = '11111111-1111-4111-8111-111111111111';
@@ -57,6 +58,7 @@ describe('Continuidad institucional de Aspirantes', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        ...ASPIRANTES_API_PROVIDERS,
       ],
     });
 
