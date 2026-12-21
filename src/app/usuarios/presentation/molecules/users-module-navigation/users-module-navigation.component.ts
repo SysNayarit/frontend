@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterLink, RouterLinkActive } from "@angular/router";
 
-import { AuthContextService } from "../../../../auth/auth-context.service";
+import { AUTHENTICATION_CONTRACT } from "../../../../auth/application/public-api/access-contracts";
 
 @Component({
   selector: "app-users-module-navigation",
@@ -76,7 +76,7 @@ import { AuthContextService } from "../../../../auth/auth-context.service";
   `,
 })
 export class UsersModuleNavigationComponent {
-  private readonly authContext = inject(AuthContextService);
+  private readonly authContext = inject(AUTHENTICATION_CONTRACT);
 
   canViewProfilesAndPermissions(): boolean {
     return this.authContext.hasPermission("perfiles.ver");

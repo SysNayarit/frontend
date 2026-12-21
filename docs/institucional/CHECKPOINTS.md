@@ -482,3 +482,224 @@ Estado: preparacion local. Sin publicacion.
 Las comprobaciones técnicas cuya evidencia original no se encuentra
 disponible deberán conciliarse individualmente, sin declarar resultados
 no demostrados ni repetir comprobaciones que conserven evidencia válida.
+
+## CID-SIGA-CONSOLIDACION-001-P07-R02-A02
+
+### Consolidaci?n del primer incremento de reducci?n arquitect?nica
+
+- Fecha de registro 2026-12-21 15:38:01 America/Mexico_City.
+- Contrato CID-SIGA v1.4.
+- Equipo rector y responsable SIGA-C2.
+- Repositorio SysNayarit/frontend.
+- Rama main.
+- M?dulo Usuarios.
+- Lote L01, identidad y contratos transversales.
+- Subgrupo F01, navegaci?n de Usuarios.
+- Incremento t?cnico CID-SIGA-CONSOLIDACION-001-P07-R02-A01.
+- Estado local con aprobaci?n t?cnica.
+- Publicaci?n y CI del incremento pendientes.
+
+### 1. Referencias de continuidad
+
+- Backend d4a18d41e9a5dc46b1bbabf609bf6bb59f97c36c.
+- Frontend cf160a78667cc2497e327208ef8aee9883dad4a1.
+- CI Backend anterior 50893015580.
+- P07 conserva el diagn?stico arquitect?nico aprobado.
+- P07-R01 conserva la distribuci?n hist?rica de la deuda.
+- P07-R02 conserva la delimitaci?n de identidad y contratos.
+- P07-R02-A01 acredita la correcci?n y los dos retiros.
+- Autorizaci?n expresa del titular registrada en el chat.
+- Se conservan las 117 comprobaciones anteriores.
+
+### 2. Intervenci?n t?cnica autorizada
+
+SIGA-C2 sustituy? el acceso privado a AuthContextService
+en el componente de navegaci?n de Usuarios mediante el
+contrato p?blico AUTHENTICATION_CONTRACT.
+
+El adaptador institucional conserva la delegaci?n del m?todo
+hasPermission al contexto de autenticaci?n existente.
+
+Archivo intervenido
+
+- src/app/usuarios/presentation/molecules/users-module-navigation/users-module-navigation.component.ts
+
+Contrato p?blico reutilizado
+
+- src/app/auth/application/public-api/access-contracts.ts
+
+Proveedor institucional conservado
+
+- src/app/auth/infrastructure/public-access.providers.ts
+
+La intervenci?n comprende exclusivamente la importaci?n
+y la inyecci?n de la dependencia p?blica.
+
+### 3. Retiro controlado de excepciones
+
+Se autorizaron y acreditaron exclusivamente dos retiros
+de la regla ARQ-02 correspondientes al componente indicado.
+
+| Identificador | Dependencia retirada | Ocurrencias | Estado |
+|---|---|---:|---|
+| DEU-0184 | CAPA_PROHIBIDA y CONTRATO_PRIVADO, conjunto F01 | 1 | Retirada |
+| DEU-0185 | CAPA_PROHIBIDA y CONTRATO_PRIVADO, conjunto F01 | 1 | Retirada |
+
+Claves arquitect?nicas retiradas del conjunto F01
+
+- CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts
+- CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts
+
+La correspondencia individual de identificadores se conserva
+en el plan hist?rico P07-R01.
+
+- L?nea base intervenida architecture/frontend-baseline.json.
+- Excepciones retiradas 2.
+- Excepciones nuevas 0.
+- Excepciones ajenas modificadas 0.
+- Diferencias pendientes del candidato A01 0.
+- Metadatos originales conservados.
+- Inventario hist?rico source_files conservado.
+- Regeneraci?n autom?tica deshabilitada.
+- Inspectores institucionales conservados.
+
+### 4. Conciliaci?n de deuda arquitect?nica
+
+| ?mbito | Antes | Despu?s | Reducci?n |
+|---|---:|---:|---:|
+| Excepciones Backend | 764 | 764 | 0 |
+| Excepciones Frontend | 182 | 180 | 2 |
+| Excepciones globales | 946 | 944 | 2 |
+| Ocurrencias Backend | 1632 | 1632 | 0 |
+| Ocurrencias Frontend | 182 | 180 | 2 |
+| Ocurrencias globales | 1814 | 1812 | 2 |
+| Excepciones L01 | 216 | 214 | 2 |
+| Ocurrencias L01 | 375 | 373 | 2 |
+| Excepciones F01 | 2 | 0 | 2 |
+
+La reducci?n corresponde al estado local de SIGA-C2.
+Las referencias hist?ricas de R01 y R02 permanecen intactas.
+Los dem?s lotes conservan su clasificaci?n original.
+
+### 5. Navegaci?n y autorizaci?n conservadas
+
+Rutas conservadas
+
+- /usuarios/perfiles-permisos
+- /usuarios
+- /usuarios/registro
+- /usuarios/roles/masivo
+
+Permisos conservados
+
+- perfiles.ver
+- roles.ver
+- usuarios.asignar_roles
+- usuarios.crear
+- usuarios.ver
+
+La asignaci?n masiva conserva la exigencia conjunta
+de usuarios.asignar_roles y roles.ver.
+
+Se conservan los m?todos del componente, la plantilla,
+las rutas, los proveedores y el contexto institucional.
+No se concedieron permisos ni se crearon sesiones paralelas.
+
+### 6. Evidencia t?cnica conservada de A01
+
+- TypeScript 6.0.2 con validaci?n focalizada aprobada.
+- Tipo inyectado AuthenticationContract.
+- Resultado booleano de hasPermission confirmado.
+- An?lisis de plantilla Angular aprobado.
+- Equivalencia est?tica aprobada.
+- Comparaci?n del candidato mediante inspector original aprobada.
+- Dos excepciones obsoletas acreditadas.
+- Integridad de los 47 archivos protegidos confirmada.
+- Otras 132 fuentes Angular conservadas.
+- Control git diff --check aprobado.
+- Guardi?n G02 inicial y final de A01 aprobados.
+- ?ndices Git conservados.
+
+### 7. Huellas SHA-256 de continuidad
+
+#### Diagn?stico P07
+
+- FEA91CE593D1F7F3A2C26855892C90D11D171A406E09331CE454FB5C59F93A70
+
+#### Plan hist?rico P07-R01
+
+- D369847AAF728CCEA70D1AED8C70241D1F4DB941DDDA1E0258B4C4CF70893D67
+
+#### Expediente P07-R02
+
+- 756CD2F8B8C3A0967A3F7877C121A7EA39F3F9FCACD73A7A3EDA24F56B12580A
+
+#### Delimitaci?n P07-R02
+
+- C2FCC346191BC8FDA3B312E482EB77DED5A992F4A2610BB2F35BB4345CE02460
+
+#### Evidencia t?cnica P07-R02-A01
+
+- 6C617DFFFB0C705EEE14ABA2043591DCFB3238748673920E799A485666DB6C26
+
+#### Componente anterior
+
+- EF8C48F6A1D440067369C4EBE6E235404282F1A5A7BDB29B0F2DBCAA8539F108
+
+#### Componente corregido
+
+- 7D2E6BB75B5BE6EAB184623C59E366F31A33F6A9981F6FD2D3A470AEFF6CF617
+
+#### L?nea base Frontend anterior
+
+- 32EBB9601BF47C9B7A848F9AC3C84E0A3FD64CC804D0705BD35D7D826B69EBF2
+
+#### L?nea base Frontend reducida
+
+- 26E4E048F3E5AAD5AE38B960B26BE7891C1129E71CB9F8012930744FF5960A00
+
+#### L?nea base Backend conservada
+
+- 72EE154E00DC50DBA79EEE25405B392AE7E0409992E4CB253BE2259C2075DDA4
+
+### 8. Control documental A02
+
+La consolidaci?n se limita al presente checkpoint.
+El Guardi?n G02 inicial y el control previo de integridad
+acreditan las referencias y los cuatro avances locales.
+
+Las comprobaciones documentales comprenden la coincidencia
+de huellas, la trazabilidad del retiro y la conciliaci?n
+aritm?tica de los totales registrados en A01.
+
+Las pruebas aprobadas se conservan mediante sus evidencias.
+El dictamen final de escritura e integridad se emite en consola.
+
+### 9. Responsabilidades y restricciones
+
+- SIGA-C2 mantiene la rector?a de los contratos transversales.
+- SIGA-C2 conserva la responsabilidad de publicaci?n.
+- SIGA-C1 conserva sus avances y responsabilidades acad?micas.
+- La sincronizaci?n institucional se realizar? mediante GitHub.
+- Las intervenciones acad?micas compartidas requieren coordinaci?n.
+- Se conserva la precedencia DENY.
+- Se conserva la elegibilidad institucional.
+- Se conserva la decisi?n de mantener la cuenta Cadete sin rol.
+- Se conserva academico.evaluacion_docente.editar sin concesi?n.
+- Las siete migraciones confirmadas permanecen intactas.
+- MIG-08 y EF-06-P11-R02 permanecen reservadas para P12.
+- La protecci?n de main contin?a diferida por el titular.
+
+### 10. Pendientes de continuidad
+
+- Publicaci?n autorizada de los avances locales.
+- Confirmaci?n del CI correspondiente al nuevo incremento.
+- Validaci?n funcional integral de la navegaci?n.
+- Acreditaci?n posterior de equivalencia entre equipos.
+- Reducci?n incremental de las 214 excepciones restantes de L01.
+- Continuidad de los lotes restantes conforme al plan maestro.
+
+La aprobaci?n de F01 corresponde al alcance t?cnico acreditado.
+El cierre integral de P07 y del proyecto SIGA permanece pendiente.
+
+<!-- FIN CID-SIGA-CONSOLIDACION-001-P07-R02-A02 -->
