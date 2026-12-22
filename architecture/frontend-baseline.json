@@ -1230,24 +1230,6 @@
     },
     {
       "rule": "ARQ-02",
-      "source": "src/app/usuarios/presentation/molecules/users-module-navigation/users-module-navigation.component.ts",
-      "target": "CAPA_PROHIBIDA:src/app/auth/auth-context.service.ts",
-      "count": 1,
-      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
-      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
-      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
-    },
-    {
-      "rule": "ARQ-02",
-      "source": "src/app/usuarios/presentation/molecules/users-module-navigation/users-module-navigation.component.ts",
-      "target": "CONTRATO_PRIVADO:src/app/auth/auth-context.service.ts",
-      "count": 1,
-      "owner": "SIGA-C2: control transversal; correccion por equipo asignado",
-      "reason": "Deuda preexistente al adoptar CID-SIGA v1.3",
-      "retirement": "Retirar mediante adecuacion modular autorizada y revisada"
-    },
-    {
-      "rule": "ARQ-02",
       "source": "src/app/usuarios/presentation/organisms/available-person-selector/available-person-selector.component.ts",
       "target": "CAPA_PROHIBIDA:src/app/usuarios/user.service.ts",
       "count": 1,

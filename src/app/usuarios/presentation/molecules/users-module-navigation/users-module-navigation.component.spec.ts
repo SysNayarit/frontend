@@ -1,7 +1,7 @@
 ﻿import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 
-import { AuthContextService } from "../../../../auth/auth-context.service";
+import { AUTHENTICATION_CONTRACT } from "../../../../auth/application/public-api/access-contracts";
 import { UsersModuleNavigationComponent } from "./users-module-navigation.component";
 
 describe("UsersModuleNavigationComponent", () => {
@@ -17,7 +17,7 @@ describe("UsersModuleNavigationComponent", () => {
           { path: "inicio", children: [] },
         ]),
         {
-          provide: AuthContextService,
+          provide: AUTHENTICATION_CONTRACT,
           useValue: {
             hasPermission: (permission: string) =>
               permissions.includes(permission),
